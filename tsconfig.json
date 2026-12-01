@@ -1,0 +1,43 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "types": ["vite/client"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@game-chat/*": [
+        "./src/repos/Game-chat/*"
+      ],
+      "@petros-gamepad/*": [
+        "./src/repos/Petros-gamepad/*"
+      ],
+      "@ai-petros-game-analyz/*": [
+        "./src/repos/Ai-petros-game-analyz/*"
+      ],
+      "@aipetros-porojectot/*": [
+        "./src/repos/Aipetros--porojectot/*"
+      ],
+      "@aipetros-live-avatar-hologram/*": [
+        "./src/repos/Aipetros-live-avatar-hologram/*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "exclude": ["dist"]
+}
