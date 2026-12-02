@@ -11,7 +11,7 @@ import {
   STAKE_CHIP_VALUES,
   totalFanbase,
 } from '../../utils/competitionsLogic';
-import { getArenaBackdropUrl } from '../../utils/gameArtTextures';
+import { getArenaBackdropUrl } from '../../utils/arenaBackdrops';
 import { worldFor, worldVars } from '../../utils/disciplineWorlds';
 import { AaaButton, DisciplineEmblem, Meter, Segmented, StatusPill, TeamCrest } from '../ui/ArenaUI';
 import { ArenaIcon } from '../ui/ArenaIcons';

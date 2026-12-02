@@ -45,7 +45,7 @@ import {
   sortMatches,
   totalFanbase,
 } from './utils/competitionsLogic';
-import { getArenaBackdropUrl } from './utils/gameArtTextures';
+import { getArenaBackdropUrl } from './utils/arenaBackdrops';
 import {
   initPsAudioUnlock,
   playPsBack,

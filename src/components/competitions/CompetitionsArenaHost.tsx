@@ -35,7 +35,7 @@ import {
   totalFanbase,
   wrapCarouselIndex,
 } from '../../utils/competitionsLogic';
-import { getArenaBackdropUrl } from '../../utils/gameArtTextures';
+import { getArenaBackdropUrl } from '../../utils/arenaBackdrops';
 import { worldFor, worldVars } from '../../utils/disciplineWorlds';
 import { playPsBack, playPsNavigate, playPsSelect } from '../../utils/psMenuAudio';
 import { ArenaIcon } from '../ui/ArenaIcons';

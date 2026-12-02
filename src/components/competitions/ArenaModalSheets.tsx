@@ -15,7 +15,7 @@ import {
   validateQuickChallenge,
 } from '../../utils/competitionsLogic';
 import { playPsBack, playPsNavigate, playPsSelect } from '../../utils/psMenuAudio';
-import { getArenaBackdropUrl } from '../../utils/gameArtTextures';
+import { getArenaBackdropUrl } from '../../utils/arenaBackdrops';
 import { worldFor } from '../../utils/disciplineWorlds';
 import { ArenaIcon } from '../ui/ArenaIcons';
 import {
