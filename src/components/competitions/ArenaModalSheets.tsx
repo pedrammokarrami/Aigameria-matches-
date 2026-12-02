@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import type {
   CompetitionMatch,
   CompetitionMode,
@@ -13,13 +14,18 @@ import {
   STAKE_CHIP_VALUES,
   validateQuickChallenge,
 } from '../../utils/competitionsLogic';
-import {
-  getActionButtonArt,
-  getDisciplineIconArt,
-  getModeCardArt,
-  getStakeChipArt,
-} from '../../utils/gameArtTextures';
 import { playPsBack, playPsNavigate, playPsSelect } from '../../utils/psMenuAudio';
+import { getArenaBackdropUrl } from '../../utils/gameArtTextures';
+import { worldFor } from '../../utils/disciplineWorlds';
+import { ArenaIcon } from '../ui/ArenaIcons';
+import {
+  AaaButton,
+  DisciplineEmblem,
+  Meter,
+  Segmented,
+  StatusPill,
+  TeamCrest,
+} from '../ui/ArenaUI';
 
 interface QuickMatchCreatorSheetProps {
   initialDiscipline: GameDiscipline;
@@ -27,6 +33,51 @@ interface QuickMatchCreatorSheetProps {
   submitting: boolean;
   onClose: () => void;
   onSubmit: (payload: CreateChallengePayload) => Promise<void>;
+}
+
+function SheetShell({
+  children,
+  label,
+  testId,
+  onScrimClose,
+}: {
+  children: ReactNode;
+  label: string;
+  testId: string;
+  onScrimClose: () => void;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-[#02040a]/80 p-2 backdrop-blur-xl sm:items-center sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      data-testid={testId}
+      initial={reduced ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={reduced ? undefined : { opacity: 0 }}
+      transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <button
+        type="button"
+        aria-label="Dismiss"
+        onClick={onScrimClose}
+        className="absolute inset-0 cursor-default"
+      />
+      <motion.div
+        initial={reduced ? false : { y: 30, opacity: 0, scale: 0.99 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        exit={reduced ? undefined : { y: 20, opacity: 0 }}
+        transition={
+          reduced ? { duration: 0 } : { type: 'spring', stiffness: 340, damping: 34, mass: 0.8 }
+        }
+        className="panel relative flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[22px] sm:rounded-[22px]"
+      >
+        {children}
+      </motion.div>
+    </motion.div>
+  );
 }
 
 export function QuickMatchCreatorSheet({
@@ -42,11 +93,14 @@ export function QuickMatchCreatorSheet({
   const [stakeText, setStakeText] = useState('1000');
   const [error, setError] = useState<string | null>(null);
 
-  const selectedTheme = DISCIPLINE_THEMES[discipline];
+  const theme = DISCIPLINE_THEMES[discipline];
+  const accent = theme.accentHex;
+  const world = worldFor(discipline);
+  const numericStake = Number(stakeText);
+  const formatPreview = mode === 'solo' ? theme.defaultFormatSolo : theme.defaultFormatSquad;
 
   const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const numericStake = Number(stakeText);
     const payload: CreateChallengePayload = {
       title: title.trim(),
       discipline,
@@ -65,141 +119,125 @@ export function QuickMatchCreatorSheet({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick Match Creator"
-      data-testid="quick-match-creator-sheet"
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-5"
+    <SheetShell
+      label="Quick Match Creator"
+      testId="quick-match-creator-sheet"
+      onScrimClose={() => {
+        playPsBack();
+        onClose();
+      }}
     >
       <form
         onSubmit={handleFormSubmit}
-        className="w-full max-w-md rounded-3xl border-[0.5px] border-white/20 bg-slate-950/80 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_28px_70px_rgba(0,0,0,0.75)] p-5 space-y-5"
+        style={{ '--accent': accent } as CSSProperties}
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
+        <header className="flex shrink-0 items-center gap-2 border-b border-white/[0.08] px-4 py-3">
+          <AaaButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon="close"
             data-testid="creator-close-btn"
             aria-label="Close Quick Match Creator"
-            title="Cancel"
             onClick={() => {
               playPsBack();
               onClose();
             }}
-            className="w-11 h-11 rounded-2xl border-[0.5px] border-white/20 bg-white/[0.04] p-0.5 cursor-pointer transition-transform active:scale-95"
-          >
-            <img
-              src={getActionButtonArt('back')}
-              alt=""
-              className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-            />
-          </button>
-
-          <div className="text-center min-w-0">
-            <h2 className="font-display text-base font-bold text-slate-100">
-              Quick Match Creator
-            </h2>
-            <p className="text-[11px] text-slate-400 truncate">
-              {selectedTheme.label} · {mode === 'solo' ? '1v1' : 'Squad'}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="t-stencil text-[8.5px]" style={{ color: accent }}>
+              {world.codename} · FORGE
             </p>
+            <h2 className="font-display truncate text-[14px] font-bold text-slate-50">
+              {world.nativeLabel}
+            </h2>
           </div>
+          <StatusPill status="UPCOMING" label="Draft" />
+        </header>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            data-testid="creator-submit-btn"
-            aria-label="Confirm and Publish Match"
-            title="Confirm & Publish"
-            className="w-11 h-11 rounded-2xl border-[0.5px] border-emerald-300/60 bg-emerald-500/15 p-0.5 cursor-pointer transition-transform active:scale-95"
-          >
-            <img
-              src={getActionButtonArt('confirm', true)}
-              alt=""
-              className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-            />
-          </button>
-        </div>
-
-        {/* Graphical Game Discipline Selector */}
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-slate-300">Select Discipline</p>
-          <div className="grid grid-cols-5 gap-2">
-            {DISCIPLINE_ORDER.map((id) => {
-              const active = discipline === id;
-              const info = DISCIPLINE_THEMES[id];
-              return (
-                <div key={id} className="flex flex-col items-center gap-1">
+        <div className="arena-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          <div className="space-y-1.5">
+            <p className="t-eyebrow">Discipline</p>
+            <div className="grid grid-cols-5 gap-1.5">
+              {DISCIPLINE_ORDER.map((id) => {
+                const info = DISCIPLINE_THEMES[id];
+                const w = worldFor(id);
+                const active = discipline === id;
+                return (
                   <button
+                    key={id}
                     type="button"
                     data-testid={`creator-disc-${id}`}
                     aria-label={`Select ${info.label}`}
-                    title={info.label}
+                    aria-pressed={active}
                     onClick={() => {
                       playPsNavigate();
                       setDiscipline(id);
                     }}
-                    className={`w-12 h-12 rounded-2xl border-[0.5px] p-0.5 cursor-pointer transition-all duration-300 active:scale-95 ${
+                    style={{ '--accent': info.accentHex } as CSSProperties}
+                    className={`relative flex flex-col items-center gap-1 overflow-hidden rounded-[3px_11px_3px_11px] border px-1 py-2.5 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                       active
-                        ? 'border-white/75 scale-105 shadow-[0_0_18px_rgba(255,255,255,0.2)]'
-                        : 'border-white/15 opacity-75 hover:opacity-100'
+                        ? 'border-white/45 bg-white/[0.07]'
+                        : 'border-white/[0.08] bg-black/25 opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <img
-                      src={getDisciplineIconArt(id, active)}
-                      alt=""
-                      className="w-full h-full rounded-[14px] object-cover pointer-events-none"
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 opacity-30"
+                      style={{
+                        backgroundImage: `url(${getArenaBackdropUrl(id)})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }}
                     />
+                    <span className="relative" style={{ color: info.accentHex }}>
+                      <DisciplineEmblem discipline={id} size={20} />
+                    </span>
+                    <span
+                      className="t-stencil relative text-[7.5px]"
+                      style={{ color: info.accentHex }}
+                    >
+                      {w.codename}
+                    </span>
+                    <span className="font-mono-tabular relative text-[8.5px] text-slate-400">
+                      {info.shortTag}
+                    </span>
+                    {active ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-1 bottom-0.5 h-[2px]"
+                        style={{ background: info.accentHex }}
+                      />
+                    ) : null}
                   </button>
-                  <span className="font-mono-tabular text-[10px] text-slate-300">
-                    {info.shortTag}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        {/* Graphical 1v1 vs Squad Format Switcher */}
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-slate-300">Match Format</p>
-          <div className="grid grid-cols-2 gap-3">
-            {(['solo', 'squad'] as const).map((m) => {
-              const active = mode === m;
-              return (
-                <div key={m} className="flex flex-col items-center gap-1">
-                  <button
-                    type="button"
-                    data-testid={`creator-mode-${m}`}
-                    aria-label={m === 'solo' ? 'Select 1v1 Solo Format' : 'Select Squad Format'}
-                    onClick={() => {
-                      playPsNavigate();
-                      setMode(m);
-                    }}
-                    className={`w-full h-14 rounded-2xl border-[0.5px] p-0.5 cursor-pointer overflow-hidden transition-all active:scale-95 ${
-                      active
-                        ? 'border-cyan-300/75 shadow-[0_0_20px_rgba(56,189,248,0.22)]'
-                        : 'border-white/15 opacity-75 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={getModeCardArt(m, active)}
-                      alt=""
-                      className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-                    />
-                  </button>
-                  <span className="text-[11px] font-medium text-slate-300">
-                    {m === 'solo' ? 'Solo 1v1' : 'Squad / Club'}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="space-y-1.5">
+            <p className="t-eyebrow">Match Format</p>
+            <Segmented<CompetitionMode>
+              layoutKey="creator-mode-tab"
+              ariaLabel="Match format"
+              accent={accent}
+              value={mode}
+              onChange={(next) => {
+                playPsNavigate();
+                setMode(next);
+              }}
+              options={[
+                { id: 'solo', label: 'Solo 1v1', icon: 'swords' },
+                { id: 'squad', label: 'Squad / Club', icon: 'users' },
+              ]}
+              className="w-full"
+            />
+            <p className="font-mono-tabular text-[10px] text-slate-500">{formatPreview}</p>
           </div>
-        </div>
 
-        {/* Match Title & Initial Prediction Pool */}
-        <div className="space-y-3">
-          <div>
-            <label htmlFor="creator-match-title" className="block text-xs text-slate-300 mb-1.5">
+          <div className="space-y-1.5">
+            <label htmlFor="creator-match-title" className="t-eyebrow block">
               Match Title
             </label>
             <input
@@ -208,13 +246,13 @@ export function QuickMatchCreatorSheet({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Midnight Premier Derby"
-              className="w-full rounded-2xl border-[0.5px] border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-[16px] leading-normal text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-300/70"
+              placeholder="Midnight Premier Derby"
+              className="h-11 w-full rounded-xl border border-white/12 bg-black/45 px-3 text-[15px] text-slate-100 placeholder:text-slate-500 focus:border-white/35 focus:outline-none"
             />
           </div>
 
-          <div>
-            <label htmlFor="creator-stake-input" className="block text-xs text-slate-300 mb-1.5">
+          <div className="space-y-1.5">
+            <label htmlFor="creator-stake-input" className="t-eyebrow block">
               Initial Prediction Pool (PTS)
             </label>
             <input
@@ -225,9 +263,9 @@ export function QuickMatchCreatorSheet({
               step={100}
               value={stakeText}
               onChange={(e) => setStakeText(e.target.value)}
-              className="w-full rounded-2xl border-[0.5px] border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-[16px] leading-normal font-mono-tabular text-slate-100 focus:outline-none focus:border-amber-300/70"
+              className="font-mono-tabular h-11 w-full rounded-xl border border-white/12 bg-black/45 px-3 text-[15px] text-slate-100 focus:border-amber-300/60 focus:outline-none"
             />
-            <div className="grid grid-cols-4 gap-2 mt-2">
+            <div className="grid grid-cols-4 gap-1.5 pt-1">
               {STAKE_CHIP_VALUES.map((val) => (
                 <button
                   key={val}
@@ -237,30 +275,45 @@ export function QuickMatchCreatorSheet({
                     playPsNavigate();
                     setStakeText(String(val));
                   }}
-                  className={`h-10 rounded-xl border-[0.5px] p-0.5 cursor-pointer overflow-hidden transition-transform active:scale-95 ${
-                    Number(stakeText) === val ? 'border-amber-300/80' : 'border-white/15 opacity-85'
+                  className={`font-mono-tabular h-9 rounded-[9px] border text-[11.5px] transition-all duration-200 ${
+                    Number(stakeText) === val
+                      ? 'border-amber-300/80 bg-amber-500/15 text-amber-200'
+                      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25'
                   }`}
                 >
-                  <img
-                    src={getStakeChipArt(val, Number(stakeText) === val)}
-                    alt=""
-                    className="w-full h-full rounded-[10px] object-cover pointer-events-none"
-                  />
+                  {val >= 1000 ? `${val / 1000}K` : val}
                 </button>
               ))}
             </div>
           </div>
+
+          {error ? (
+            <p role="alert" className="text-[11.5px] font-medium text-rose-300">
+              {error}
+            </p>
+          ) : null}
         </div>
 
-        {error && (
-          <p role="alert" className="text-xs text-rose-300 font-medium">
-            {error}
-          </p>
-        )}
+        <footer className="shrink-0 border-t border-white/[0.08] px-4 py-3">
+          <AaaButton
+            type="submit"
+            variant="primary"
+            size="lg"
+            accent="#34d399"
+            icon="check"
+            disabled={submitting}
+            data-testid="creator-submit-btn"
+            aria-label="Confirm and Publish Match"
+            className="w-full"
+          >
+            {submitting ? 'Publishing...' : 'Publish challenge'}
+          </AaaButton>
+        </footer>
       </form>
-    </div>
+    </SheetShell>
   );
 }
+
 
 interface LiveOddsBackingSheetProps {
   match: CompetitionMatch;
@@ -281,271 +334,231 @@ export function LiveOddsBackingSheet({
   const [selectedStake, setSelectedStake] = useState<number>(500);
   const [confirmed, setConfirmed] = useState(false);
 
-  const split = computeFanSplit(match.fanSupport.sideAFans, match.fanSupport.sideBFans);
   const theme = DISCIPLINE_THEMES[match.discipline];
+  const accent = theme.accentHex;
+  const split = computeFanSplit(match.fanSupport.sideAFans, match.fanSupport.sideBFans);
   const activeOdds =
     selectedSide === 'A' ? match.predictionOdds.sideAOdds : match.predictionOdds.sideBOdds;
   const projectedReturn = computePredictionReturn(selectedStake, activeOdds);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Live Odds and Fan Backing"
-      data-testid="live-odds-backing-sheet"
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-5"
+    <SheetShell
+      label="Live Odds and Fan Backing"
+      testId="live-odds-backing-sheet"
+      onScrimClose={() => {
+        playPsBack();
+        onClose();
+      }}
     >
-      <div className="w-full max-w-md rounded-3xl border-[0.5px] border-white/20 bg-slate-950/85 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_28px_70px_rgba(0,0,0,0.78)] p-5 space-y-5 max-h-[90dvh] overflow-y-auto arena-scroll">
-        {/* Sheet Header */}
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
+      <div style={{ '--accent': accent } as CSSProperties} className="flex min-h-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-center gap-2 border-b border-white/[0.08] px-4 py-3">
+          <AaaButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon="back"
             data-testid="odds-sheet-close-btn"
             aria-label="Close Live Odds Sheet"
-            title="Back"
             onClick={() => {
               playPsBack();
               onClose();
             }}
-            className="w-11 h-11 rounded-2xl border-[0.5px] border-white/20 bg-white/[0.04] p-0.5 cursor-pointer transition-transform active:scale-95"
-          >
-            <img
-              src={getActionButtonArt('back')}
-              alt=""
-              className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-            />
-          </button>
-
-          <div className="text-center min-w-0">
-            <h2 className="font-display text-base font-bold text-slate-100 truncate">
+          />
+          <div className="min-w-0 flex-1">
+            <p className="t-eyebrow" style={{ color: accent }}>
+              Live Market
+            </p>
+            <h2 className="font-display truncate text-[14px] font-bold text-slate-50">
               {match.title}
             </h2>
-            <p className="text-[11px] text-slate-400 truncate">
-              {theme.label} · {match.predictionOdds.totalPoolVolume.toLocaleString()}{' '}
-              {match.predictionOdds.currencyUnit} Pool
-            </p>
           </div>
+          <StatusPill status={match.status} />
+        </header>
 
-          <div className="w-11 h-11 shrink-0" aria-hidden="true" />
-        </div>
-
-        {/* Exact Fan Backing Percentage Split & Rally */}
-        <section className="rounded-2xl border-[0.5px] border-white/15 bg-white/[0.04] p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-slate-200">Fan Backing Split</span>
-            <span className="font-mono-tabular text-slate-400">
-              {split.totalFans.toLocaleString()} Total Fans
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between font-mono-tabular text-sm font-bold">
-            <span className="text-emerald-300">
-              {match.sideA.tag} · {split.sideAPct}%
-            </span>
-            <span className="text-sky-300">
-              {split.sideBPct}% · {match.sideB.tag}
-            </span>
-          </div>
-
-          <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden flex">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              style={{ width: `${split.sideAPct}%` }}
-            />
-            <div
-              className="h-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              style={{ width: `${split.sideBPct}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                data-testid="sheet-rally-a"
-                aria-label={`Rally fan support for ${match.sideA.name}`}
-                onClick={() => {
-                  playPsSelect();
-                  onRallySide(match.id, 'A');
-                }}
-                className={`w-11 h-11 rounded-2xl border-[0.5px] p-0.5 cursor-pointer shrink-0 transition-transform active:scale-95 ${
-                  match.fanSupport.userSupportedSide === 'A'
-                    ? 'border-emerald-300/80 bg-emerald-500/20'
-                    : 'border-white/20 bg-white/[0.04]'
-                }`}
-              >
-                <img
-                  src={getActionButtonArt('fan-rally', match.fanSupport.userSupportedSide === 'A')}
-                  alt=""
-                  className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-                />
-              </button>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-100 truncate">{match.sideA.name}</p>
-                <p className="font-mono-tabular text-[11px] text-emerald-300">
-                  {match.fanSupport.sideAFans.toLocaleString()} fans
-                </p>
-              </div>
+        <div className="arena-scroll min-h-0 flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
+          <div className="well flex items-center justify-between gap-2 rounded-[14px] px-3 py-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <TeamCrest
+                tag={match.sideA.tag}
+                accent={accent}
+                accent2={theme.secondaryHex}
+                size={30}
+              />
+              <span className="font-display truncate text-[12px] font-bold text-slate-100">
+                {match.sideA.tag}
+              </span>
             </div>
-
-            <div className="flex items-center gap-2 min-w-0 text-right">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-100 truncate">{match.sideB.name}</p>
-                <p className="font-mono-tabular text-[11px] text-sky-300">
-                  {match.fanSupport.sideBFans.toLocaleString()} fans
-                </p>
-              </div>
-              <button
-                type="button"
-                data-testid="sheet-rally-b"
-                aria-label={`Rally fan support for ${match.sideB.name}`}
-                onClick={() => {
-                  playPsSelect();
-                  onRallySide(match.id, 'B');
-                }}
-                className={`w-11 h-11 rounded-2xl border-[0.5px] p-0.5 cursor-pointer shrink-0 transition-transform active:scale-95 ${
-                  match.fanSupport.userSupportedSide === 'B'
-                    ? 'border-emerald-300/80 bg-emerald-500/20'
-                    : 'border-white/20 bg-white/[0.04]'
-                }`}
-              >
-                <img
-                  src={getActionButtonArt('fan-rally', match.fanSupport.userSupportedSide === 'B')}
-                  alt=""
-                  className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-                />
-              </button>
+            <span className="font-mono-tabular text-[10px] text-slate-500">
+              {match.predictionOdds.totalPoolVolume.toLocaleString()} PTS
+            </span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="font-display truncate text-[12px] font-bold text-slate-100">
+                {match.sideB.tag}
+              </span>
+              <TeamCrest
+                tag={match.sideB.tag}
+                accent={theme.secondaryHex}
+                accent2={accent}
+                size={30}
+              />
             </div>
           </div>
-        </section>
 
-        {/* Live Decimal Odds & Quick Stake Backing */}
-        <section className="rounded-2xl border-[0.5px] border-white/15 bg-white/[0.04] p-4 space-y-3.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-slate-200">Live Prediction Odds</span>
-            <span className="font-mono-tabular text-amber-300 font-semibold">
-              Pool {match.predictionOdds.totalPoolVolume.toLocaleString()} PTS
-            </span>
-          </div>
+          <section className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="t-eyebrow">Fan Backing Split</p>
+              <span className="font-mono-tabular text-[10px] text-slate-400">
+                {split.totalFans.toLocaleString()} fans
+              </span>
+            </div>
+            <Meter
+              value={match.fanSupport.sideAFans}
+              max={Math.max(1, split.totalFans)}
+              colorFrom={accent}
+              colorTo={theme.secondaryHex}
+              height={8}
+            />
+            <div className="font-mono-tabular flex justify-between text-[10px]">
+              <span style={{ color: accent }}>
+                {match.sideA.tag} · {split.sideAPct}%
+              </span>
+              <span style={{ color: theme.secondaryHex }}>
+                {split.sideBPct}% · {match.sideB.tag}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {(['A', 'B'] as const).map((side) => {
+                const entry = side === 'A' ? match.sideA : match.sideB;
+                const supported = match.fanSupport.userSupportedSide === side;
+                return (
+                  <AaaButton
+                    key={side}
+                    variant={supported ? 'secondary' : 'ghost'}
+                    size="sm"
+                    accent={side === 'A' ? accent : theme.secondaryHex}
+                    selected={supported}
+                    icon="megaphone"
+                    data-testid={`sheet-rally-${side.toLowerCase()}`}
+                    aria-label={`Rally fan support for ${entry.name}`}
+                    onClick={() => {
+                      playPsSelect();
+                      onRallySide(match.id, side);
+                    }}
+                  >
+                    Rally {entry.tag}
+                  </AaaButton>
+                );
+              })}
+            </div>
+          </section>
 
-          <div className="grid grid-cols-2 gap-3">
-            {(['A', 'B'] as const).map((side) => {
-              const entry = side === 'A' ? match.sideA : match.sideB;
-              const odds =
-                side === 'A' ? match.predictionOdds.sideAOdds : match.predictionOdds.sideBOdds;
-              const active = selectedSide === side;
-              return (
-                <div
-                  key={side}
-                  className={`rounded-2xl border-[0.5px] p-3 flex items-center justify-between gap-2 transition-colors ${
-                    active
-                      ? 'border-amber-300/70 bg-amber-500/10'
-                      : 'border-white/12 bg-black/25'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-100 truncate">{entry.tag}</p>
-                    <p className="font-mono-tabular text-sm font-bold text-amber-300">
-                      {odds.toFixed(2)}x
-                    </p>
-                  </div>
+          <section className="space-y-2">
+            <p className="t-eyebrow">Live Prediction Odds</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(['A', 'B'] as const).map((side) => {
+                const entry = side === 'A' ? match.sideA : match.sideB;
+                const odds =
+                  side === 'A' ? match.predictionOdds.sideAOdds : match.predictionOdds.sideBOdds;
+                const active = selectedSide === side;
+                return (
                   <button
+                    key={side}
                     type="button"
                     data-testid={`sheet-pick-${side.toLowerCase()}`}
                     aria-label={`Select ${entry.name} at ${odds.toFixed(2)}x odds`}
+                    aria-pressed={active}
                     onClick={() => {
                       playPsNavigate();
                       setSelectedSide(side);
                       setConfirmed(false);
                     }}
-                    className={`w-11 h-11 rounded-2xl border-[0.5px] p-0.5 cursor-pointer shrink-0 transition-transform active:scale-95 ${
-                      active ? 'border-amber-300/90' : 'border-white/20 opacity-80'
+                    className={`rounded-[12px] border p-3 text-left transition-all duration-200 ${
+                      active
+                        ? 'border-amber-300/70 bg-amber-500/10'
+                        : 'border-white/10 bg-black/25 hover:border-white/25'
                     }`}
                   >
-                    <img
-                      src={getActionButtonArt('odds', active)}
-                      alt=""
-                      className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-[11.5px] font-bold text-slate-100">
+                        {entry.tag}
+                      </span>
+                      <span className="font-mono-tabular text-[13px] font-bold text-amber-300">
+                        {odds.toFixed(2)}x
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-[10px] text-slate-400">{entry.name}</p>
                   </button>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </section>
 
-          {/* Quick Stake Chips */}
-          <div className="space-y-1.5">
-            <p className="text-xs text-slate-300">Quick Stake Chips</p>
-            <div className="grid grid-cols-4 gap-2">
+          <section className="space-y-1.5">
+            <p className="t-eyebrow">Quick Stake Chips</p>
+            <div className="grid grid-cols-4 gap-1.5">
               {STAKE_CHIP_VALUES.map((val) => (
                 <button
                   key={val}
                   type="button"
                   data-testid={`stake-chip-${val}`}
                   aria-label={`Select ${val} PTS stake`}
+                  aria-pressed={selectedStake === val}
                   onClick={() => {
                     playPsNavigate();
                     setSelectedStake(val);
                     setConfirmed(false);
                   }}
-                  className={`h-11 rounded-xl border-[0.5px] p-0.5 cursor-pointer overflow-hidden transition-transform active:scale-95 ${
+                  className={`font-mono-tabular h-10 rounded-[9px] border text-[11.5px] transition-all duration-200 ${
                     selectedStake === val
-                      ? 'border-amber-300/85 scale-[1.03]'
-                      : 'border-white/15 opacity-80 hover:opacity-100'
+                      ? 'border-amber-300/80 bg-amber-500/15 text-amber-200'
+                      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25'
                   }`}
                 >
-                  <img
-                    src={getStakeChipArt(val, selectedStake === val)}
-                    alt=""
-                    className="w-full h-full rounded-[10px] object-cover pointer-events-none"
-                  />
+                  {val >= 1000 ? `${val / 1000}K` : val}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div className="flex items-center justify-between gap-3 pt-2 border-t-[0.5px] border-white/10">
-            <div>
-              <p className="text-[11px] text-slate-400">
-                Backing {selectedSide === 'A' ? match.sideA.tag : match.sideB.tag} ·{' '}
-                {selectedStake.toLocaleString()} PTS
-              </p>
-              <p className="font-mono-tabular text-sm font-bold text-emerald-300">
-                Est. Return {projectedReturn.toLocaleString()} PTS
-              </p>
-            </div>
-
-            <button
-              type="button"
-              data-testid="sheet-confirm-odds"
-              aria-label="Confirm Live Prediction Backing"
-              title="Confirm Prediction"
-              onClick={() => {
-                playPsSelect();
-                onConfirmPrediction(match.id, selectedSide, selectedStake);
-                setConfirmed(true);
-              }}
-              className="w-12 h-12 rounded-2xl border-[0.5px] border-emerald-300/75 bg-emerald-500/15 p-0.5 cursor-pointer shrink-0 transition-transform active:scale-95"
-            >
-              <img
-                src={getActionButtonArt('confirm', true)}
-                alt=""
-                className="w-full h-full rounded-[14px] object-cover pointer-events-none"
-              />
-            </button>
-          </div>
-
-          {confirmed && (
+          {confirmed ? (
             <p
               role="status"
               data-testid="odds-confirmed-status"
-              className="text-xs font-medium text-emerald-300 text-center"
+              className="flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-emerald-300"
             >
-              Prediction slip confirmed and added to My Activity.
+              <ArenaIcon name="check" size={13} />
+              Prediction slip confirmed and added to My Arena.
             </p>
-          )}
-        </section>
+          ) : null}
+        </div>
+
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-white/[0.08] px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-[10px] text-slate-500">
+              Backing {selectedSide === 'A' ? match.sideA.tag : match.sideB.tag} ·{' '}
+              {selectedStake.toLocaleString()} PTS
+            </p>
+            <p className="font-mono-tabular truncate text-[13px] font-bold text-emerald-300">
+              Est. return {projectedReturn.toLocaleString()} PTS
+            </p>
+          </div>
+          <AaaButton
+            variant="primary"
+            size="md"
+            accent="#34d399"
+            icon="check"
+            data-testid="sheet-confirm-odds"
+            aria-label="Confirm Live Prediction Backing"
+            onClick={() => {
+              playPsSelect();
+              onConfirmPrediction(match.id, selectedSide, selectedStake);
+              setConfirmed(true);
+            }}
+          >
+            Confirm
+          </AaaButton>
+        </footer>
       </div>
-    </div>
+    </SheetShell>
   );
 }

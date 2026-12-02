@@ -1,15 +1,25 @@
-export function MobileHeader() {
+import { AaaButton } from '../ui/ArenaUI';
+
+
+export function MobileHeader(props: {
+  liveCount?: number;
+  onOpenArena?: () => void;
+}) {
+  const { liveCount = 0, onOpenArena } = props;
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-30 flex items-center justify-start px-5 pt-safe pb-3 pointer-events-none"
+      className="relative z-30 flex shrink-0 items-center gap-2 border-b border-white/[0.06] bg-[#04070e]/90 px-4 pt-safe pb-2.5 backdrop-blur-xl sm:px-5"
     >
-      <div className="flex items-center gap-3 pointer-events-auto select-none whitespace-nowrap shrink-0">
-        {/* Sculpted AG Brand Monogram */}
+      <div className="flex shrink-0 select-none items-center gap-2.5">
         <div
-          className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800/95 via-slate-900/95 to-[#040711] border border-cyan-400/35 shadow-[0_5px_0_rgba(4,8,18,0.9),0_10px_22px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.28)]"
+          className="relative flex h-9 w-9 items-center justify-center rounded-[10px] border border-cyan-300/30 bg-gradient-to-br from-[#101a29] to-[#04070d]"
+          style={{
+            boxShadow:
+              '0 0 18px -6px rgba(88,216,255,0.9), inset 0 1px 0 rgba(255,255,255,0.18)',
+          }}
           aria-hidden="true"
         >
-          <svg viewBox="0 0 36 36" className="w-6 h-6">
+          <svg viewBox="0 0 36 36" className="h-5 w-5">
             <defs>
               <linearGradient id="agBrandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#67e8f9" />
@@ -28,9 +38,33 @@ export function MobileHeader() {
           </svg>
         </div>
 
-        <span className="font-display text-lg sm:text-xl font-bold tracking-[0.14em] text-slate-100 drop-shadow-[0_2px_10px_rgba(56,189,248,0.25)]">
-          AIGAMERIA
-        </span>
+        <div className="min-w-0">
+          <p className="font-display text-[14px] font-bold leading-none tracking-[0.16em] text-slate-50">
+            AIGAMERIA
+          </p>
+          <p className="t-eyebrow mt-1">Command deck</p>
+        </div>
+      </div>
+
+      <div className="pointer-events-auto ml-auto flex items-center gap-1.5">
+        {liveCount > 0 ? (
+          <span className="pill pill-live">
+            <span className="live-dot" aria-hidden="true" />
+            {liveCount} live
+          </span>
+        ) : null}
+        {onOpenArena ? (
+          <AaaButton
+            variant="secondary"
+            size="sm"
+            icon="swords"
+            accent="#fbbf24"
+            onClick={onOpenArena}
+            data-testid="header-open-arena"
+          >
+            Arena
+          </AaaButton>
+        ) : null}
       </div>
     </header>
   );

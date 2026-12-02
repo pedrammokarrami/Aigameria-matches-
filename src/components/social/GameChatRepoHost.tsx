@@ -5,7 +5,8 @@ import {
   resolveRepoEntryLoader,
 } from '../../repos/repoRegistry';
 import { playPsBack } from '../../utils/psMenuAudio';
-import { GitHubLinkKeycap, PortalExitKeycap } from '../ui/TactileKeycaps';
+import { GAME_CHAT_URL } from '../../api/config';
+import { PortalExitKeycap } from '../ui/TactileKeycaps';
 
 interface GameChatRepoHostProps {
   origin: { x: number; y: number };
@@ -15,7 +16,7 @@ interface GameChatRepoHostProps {
 
 export function GameChatRepoHost({ origin, closing, onExit }: GameChatRepoHostProps) {
   const localMounted = useMemo(() => hasLocalRepoFiles('Game-chat'), []);
-  const externalUrl = (import.meta.env.VITE_GAME_CHAT_URL ?? '').trim();
+  const externalUrl = GAME_CHAT_URL;
   const repoUrl = getGitHubRepoUrl('Game-chat');
 
   const LazyLocalGameChat = useMemo(() => {
@@ -88,21 +89,57 @@ export function GameChatRepoHost({ origin, closing, onExit }: GameChatRepoHostPr
           id="external-repo-game-chat"
           data-repo={repoUrl}
           data-repo-verified={repoVerified === null ? 'pending' : repoVerified ? 'true' : 'false'}
-          className="w-full h-full flex items-center justify-center p-6"
+          className="flex h-full w-full items-center justify-center p-5"
         >
-          <div className="w-full max-w-md aspect-[4/3] rounded-3xl border border-cyan-400/20 bg-slate-950/75 shadow-[0_24px_64px_rgba(0,0,0,0.75)] flex flex-col items-center justify-center gap-5 p-8">
-            <GitHubLinkKeycap href={repoUrl} label="Open Game-chat Repository on GitHub" />
-            <div className="text-center space-y-1">
-              <p className="font-display text-sm tracking-wider text-slate-200">
-                pedrammokarrami/Game-chat
-              </p>
-              <p className="font-mono-tabular text-xs text-slate-400">
+          <div className="panel w-full max-w-md overflow-hidden rounded-[18px] p-5">
+            <div className="flex items-center gap-2">
+              <span className="pill pill-accent">Portal</span>
+              <span className="pill">
                 {repoVerified === null
-                  ? 'Verifying repository mount...'
+                  ? 'Verifying link'
                   : repoVerified
-                    ? 'External repository verified · Ready to mount'
-                    : 'Awaiting local submodule or VITE_GAME_CHAT_URL'}
-              </p>
+                    ? 'Repository online'
+                    : 'Not mounted'}
+              </span>
+            </div>
+
+            <h2 className="font-display mt-3 text-[17px] font-bold text-slate-50">
+              Social World
+            </h2>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">
+              Squad chat, party voice and community threads live in the Game-chat repository. Mount
+              it locally at <span className="font-mono-tabular text-slate-300">src/repos/Game-chat</span>{' '}
+              or set <span className="font-mono-tabular text-slate-300">VITE_GAME_CHAT_URL</span> to
+              bridge the live build in.
+            </p>
+
+            <div className="mt-3 grid gap-1.5">
+              {['Party voice channels', 'Squad match chat', 'Community threads'].map((item) => (
+                <div
+                  key={item}
+                  className="panel-flat flex items-center gap-2 rounded-[10px] px-2.5 py-1.5"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-[5px] w-[5px] rotate-45 bg-cyan-300"
+                  />
+                  <span className="text-[11px] text-slate-300">{item}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <a
+                href={repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary h-9 px-3 text-[11.5px]"
+              >
+                <span className="relative z-[1]">Open Game-chat repository</span>
+              </a>
+              <span className="font-mono-tabular text-[10px] text-slate-500">
+                pedrammokarrami/Game-chat
+              </span>
             </div>
           </div>
         </div>

@@ -5,7 +5,10 @@ import type {
   DisciplineThemeConfig,
   GameDiscipline,
   MajorTournament,
+  MatchSortKey,
+  MatchStatusFilter,
   PredictionSlip,
+  TournamentStatus,
 } from '../types/competitions';
 
 export const DISCIPLINE_ORDER: GameDiscipline[] = [
@@ -196,4 +199,139 @@ export function formatCountdown(isoTarget: string, nowMs: number = Date.now()): 
     return `${String(days).padStart(2, '0')}d ${String(hours).padStart(2, '0')}h`;
   }
   return `${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m`;
+}
+
+
+/* ---------------------------------------------------------------------------
+ * Match Center: status groupings, sorting, search and clock formatting.
+ * ------------------------------------------------------------------------- */
+
+export const STATUS_RANK: Record<TournamentStatus, number> = {
+  LIVE: 0,
+  FINALS: 1,
+  UPCOMING: 2,
+  COMPLETED: 3,
+};
+
+export function matchesForStatusFilter(
+  matches: CompetitionMatch[],
+  filter: MatchStatusFilter
+): CompetitionMatch[] {
+  if (filter === 'all') return matches;
+  if (filter === 'live') {
+    return matches.filter((m) => m.status === 'LIVE' || m.status === 'FINALS');
+  }
+  if (filter === 'upcoming') {
+    return matches.filter((m) => m.status === 'UPCOMING');
+  }
+  return matches.filter((m) => m.status === 'COMPLETED');
+}
+
+export function countMatchesByStatus(matches: CompetitionMatch[]): Record<MatchStatusFilter, number> {
+  return {
+    all: matches.length,
+    live: matches.filter((m) => m.status === 'LIVE' || m.status === 'FINALS').length,
+    upcoming: matches.filter((m) => m.status === 'UPCOMING').length,
+    completed: matches.filter((m) => m.status === 'COMPLETED').length,
+  };
+}
+
+export function searchMatches(matches: CompetitionMatch[], query: string): CompetitionMatch[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return matches;
+  return matches.filter((m) => {
+    const haystack = [
+      m.title,
+      m.gameTitle,
+      m.formatLabel,
+      m.roundLabel ?? '',
+      m.sideA.name,
+      m.sideA.tag,
+      m.sideB.name,
+      m.sideB.tag,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+}
+
+export function sortMatches(matches: CompetitionMatch[], key: MatchSortKey): CompetitionMatch[] {
+  const list = [...matches];
+  list.sort((a, b) => {
+    const statusDelta = STATUS_RANK[a.status] - STATUS_RANK[b.status];
+    if (statusDelta !== 0 && key !== 'soonest') return statusDelta;
+
+    switch (key) {
+      case 'volume':
+        return b.predictionOdds.totalPoolVolume - a.predictionOdds.totalPoolVolume;
+      case 'fanbase':
+        return (
+          b.fanSupport.sideAFans + b.fanSupport.sideBFans -
+          (a.fanSupport.sideAFans + a.fanSupport.sideBFans)
+        );
+      case 'prize':
+        return (
+          b.predictionOdds.sideAOdds + b.predictionOdds.sideBOdds -
+          (a.predictionOdds.sideAOdds + a.predictionOdds.sideBOdds)
+        );
+      case 'soonest':
+        return Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt);
+      case 'status':
+      default:
+        return statusDelta;
+    }
+  });
+  return list;
+}
+
+export function findFeaturedMatch(matches: CompetitionMatch[]): CompetitionMatch | null {
+  const live = matches.filter((m) => m.status === 'LIVE');
+  const pool = live.length > 0 ? live : matches.filter((m) => m.status === 'FINALS');
+  if (pool.length === 0) return matches[0] ?? null;
+  return pool.reduce((best, current) => {
+    const bestHeat = best.fanSupport.sideAFans + best.fanSupport.sideBFans;
+    const currentHeat = current.fanSupport.sideAFans + current.fanSupport.sideBFans;
+    return currentHeat > bestHeat ? current : best;
+  }, pool[0]);
+}
+
+export function formatMatchClock(
+  match: CompetitionMatch,
+  nowMs: number = Date.now()
+): string {
+  if (match.status === 'COMPLETED') return 'FT';
+  if (match.status === 'LIVE' || match.status === 'FINALS') {
+    const phase = match.fcMeta?.matchPhase;
+    if (phase && !phase.toLowerCase().startsWith('kickoff')) return phase;
+    return 'LIVE';
+  }
+  return formatCountdown(match.scheduledAt, nowMs);
+}
+
+export function totalFanbase(match: CompetitionMatch): number {
+  return match.fanSupport.sideAFans + match.fanSupport.sideBFans;
+}
+
+
+/**
+ * Resolves the numeric scoreboard for any discipline, including in-progress
+ * football matches whose score lives in the broadcast phase string.
+ */
+export function resolveMatchScore(match: CompetitionMatch): { a: string; b: string } | null {
+  if (match.result) {
+    return { a: String(match.result.scoreA), b: String(match.result.scoreB) };
+  }
+  if (match.cs2Meta) {
+    return { a: String(match.cs2Meta.scoreA), b: String(match.cs2Meta.scoreB) };
+  }
+  const phase = match.fcMeta?.matchPhase;
+  if (phase && phase.includes('\u00b7')) {
+    const tail = phase.split('\u00b7').pop()?.trim() ?? '';
+    const parts = tail.split('-').map((part) => part.trim());
+    if (parts.length === 2 && parts.every((part) => /^\d{1,2}$/.test(part))) {
+      return { a: parts[0], b: parts[1] };
+    }
+  }
+  return null;
 }

@@ -1,10 +1,50 @@
 @import "tailwindcss";
 
+/* =========================================================================
+   AIGAMERIA · OBSIDIAN TACTICAL DESIGN SYSTEM
+   Next-gen competitive UI: layered depth, chamfered geometry, emissive
+   accents, and a complete tactile button state machine.
+   ========================================================================= */
+
 @layer base {
   :root {
-    --font-display: 'Oxanium', system-ui, sans-serif;
+    --font-display: 'Chakra Petch', 'Oxanium', system-ui, sans-serif;
     --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Obsidian / graphite depth ladder */
+    --ink-1000: #02040a;
+    --ink-900: #04070e;
+    --ink-800: #070b14;
+    --ink-700: #0a1019;
+    --ink-600: #0d1420;
+    --ink-500: #111a28;
+    --ink-400: #16202f;
+
+    /* Hairlines & specular */
+    --hair: rgba(255, 255, 255, 0.07);
+    --hair-2: rgba(255, 255, 255, 0.12);
+    --hair-3: rgba(255, 255, 255, 0.2);
+    --specular: rgba(255, 255, 255, 0.14);
+
+    /* Type */
+    --fg-1: #eef3fd;
+    --fg-2: #a7b6cd;
+    --fg-3: #6b7a92;
+    --fg-4: #4a5769;
+
+    /* Emissive accent (overridden per section via inline style) */
+    --accent: #58d8ff;
+    --accent-2: #7c9cff;
+    --accent-soft: rgba(88, 216, 255, 0.14);
+    --accent-line: rgba(88, 216, 255, 0.42);
+    --accent-glow: rgba(88, 216, 255, 0.55);
+
+    /* Motion */
+    --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-snap: cubic-bezier(0.2, 0, 0, 1);
   }
 
   html,
@@ -15,9 +55,11 @@
     overflow: hidden;
     overflow-x: hidden;
     font-family: var(--font-body);
-    background-color: #050811;
-    color: #f1f5f9;
+    background-color: var(--ink-1000);
+    color: var(--fg-1);
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   button,
@@ -34,32 +76,717 @@
   textarea {
     font-size: 16px;
   }
+
+  button {
+    font-family: inherit;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: #ffffff;
+  }
 }
+
+/* ---------------------------------------------------------------- type ---- */
 
 .font-display {
   font-family: var(--font-display);
+  font-feature-settings: 'ss01' 1;
 }
 
 .font-mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
-/* 3D Tactile Console Keycap */
+.t-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.t-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg-1);
+}
+
+.t-numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* ------------------------------------------------------------ surfaces ---- */
+
+.panel {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--hair-2);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 255, 255, 0.012) 30%,
+      rgba(255, 255, 255, 0) 58%
+    ),
+    linear-gradient(180deg, #101825 0%, #060a11 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 26px 60px -24px rgba(0, 0, 0, 0.95);
+}
+
+.panel-flat {
+  border-radius: 16px;
+  border: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.032), rgba(255, 255, 255, 0.005));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.well {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0) 62%),
+    linear-gradient(180deg, rgba(2, 5, 10, 0.72), rgba(2, 4, 8, 0.86));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 12px 26px -18px rgba(0, 0, 0, 0.9);
+}
+
+/* Chamfered tactical panel: cut corners + real 1px bevel border */
+.chamfer {
+  --chamfer-size: 16px;
+  position: relative;
+  isolation: isolate;
+  clip-path: polygon(
+    var(--chamfer-size) 0,
+    100% 0,
+    100% calc(100% - var(--chamfer-size)),
+    calc(100% - var(--chamfer-size)) 100%,
+    0 100%,
+    0 var(--chamfer-size)
+  );
+}
+
+.chamfer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(
+    148deg,
+    var(--hair-3) 0%,
+    var(--hair) 24%,
+    rgba(255, 255, 255, 0.02) 52%,
+    var(--accent-line) 100%
+  );
+}
+
+.chamfer::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  clip-path: polygon(
+    calc(var(--chamfer-size) - 0.4px) 0,
+    100% 0,
+    100% calc(100% - var(--chamfer-size) + 0.4px),
+    calc(100% - var(--chamfer-size) + 0.4px) 100%,
+    0 100%,
+    0 calc(var(--chamfer-size) - 0.4px)
+  );
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(168deg, rgba(17, 26, 40, 0.98), rgba(3, 6, 11, 0.99));
+}
+
+.chamfer-sm {
+  --chamfer-size: 10px;
+}
+
+/* Accent rim light along the top edge of a panel */
+.rim-top::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- buttons ---- */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  isolation: isolate;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 12px;
+  border: 1px solid var(--hair-2);
+  color: var(--fg-1);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.012));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 6px 16px -10px rgba(0, 0, 0, 0.9);
+  transition:
+    transform 200ms var(--ease-expo),
+    border-color 220ms var(--ease-out),
+    box-shadow 280ms var(--ease-expo),
+    background-color 220ms var(--ease-out),
+    color 200ms var(--ease-out),
+    opacity 200ms linear;
+}
+
+/* HOVER — light sweep sheen */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: -60% -20%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    104deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.34) 47%,
+    rgba(255, 255, 255, 0.1) 55%,
+    transparent 68%
+  );
+  transform: translateX(-135%) skewX(-14deg);
+  opacity: 0;
+  transition:
+    transform 760ms var(--ease-expo),
+    opacity 140ms linear;
+}
+
+.btn:hover::before,
+.btn:focus-visible::before {
+  transform: translateX(135%) skewX(-14deg);
+  opacity: 1;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 12px 28px -14px color-mix(in srgb, var(--accent) 75%, transparent),
+    0 0 22px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.btn:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* ACTIVE — tactile compression + glow pulse */
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.982);
+  transition-duration: 90ms;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.6),
+    0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent),
+    0 0 28px -4px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+/* SELECTED / ACTIVE ROUTE */
+.btn-selected {
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  color: #ffffff;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 78%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 20px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+.btn-selected::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px 0 var(--accent-glow);
+}
+
+/* DISABLED */
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.36;
+  filter: saturate(0.2);
+  transform: none;
+  box-shadow: none;
+  border-color: var(--hair);
+  color: var(--fg-3);
+}
+
+.btn:disabled::before,
+.btn[aria-disabled='true']::before {
+  display: none;
+}
+
+.btn-primary {
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  color: #04121a;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 92%, #ffffff 8%),
+    color-mix(in srgb, var(--accent) 74%, #000000 26%)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 26px -14px color-mix(in srgb, var(--accent) 90%, transparent);
+  font-weight: 700;
+}
+
+.btn-primary:hover {
+  color: #020a10;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 14px 34px -14px color-mix(in srgb, var(--accent) 100%, transparent),
+    0 0 28px -8px color-mix(in srgb, var(--accent) 90%, transparent);
+}
+
+.btn-primary::before {
+  background: linear-gradient(
+    104deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.7) 47%,
+    rgba(255, 255, 255, 0.25) 55%,
+    transparent 68%
+  );
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--hair);
+  color: var(--fg-2);
+  box-shadow: none;
+}
+
+.btn-ghost:hover {
+  color: var(--fg-1);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg-2);
+  box-shadow: none;
+}
+
+.btn-icon {
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex: none;
+}
+
+.btn-icon-sm {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex: none;
+}
+
+.btn-tab {
+  border-radius: 10px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fg-3);
+  padding: 0.5rem 0.8rem;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.btn-tab:hover {
+  color: var(--fg-1);
+  transform: none;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
+}
+
+.btn-tab.btn-selected {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--fg-1);
+}
+
+/* Sliding indicator for the segmented nav */
+.seg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 13px;
+  border: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.28));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.seg-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  color: var(--fg-3);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 200ms var(--ease-out);
+}
+
+.seg-item:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 1px;
+}
+
+.seg-item:hover {
+  color: var(--fg-1);
+}
+
+.seg-item[data-active='true'] {
+  color: #ffffff;
+}
+
+.seg-thumb {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.02));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 18px -6px var(--accent-glow);
+}
+
+/* -------------------------------------------------------- status pills ---- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid var(--hair-2);
+  background: rgba(255, 255, 255, 0.045);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+
+.pill-live {
+  border-color: rgba(255, 77, 109, 0.5);
+  background: rgba(255, 45, 84, 0.14);
+  color: #ff90a6;
+}
+
+.pill-upcoming {
+  border-color: rgba(88, 216, 255, 0.42);
+  background: rgba(88, 216, 255, 0.1);
+  color: #9fe6ff;
+}
+
+.pill-finals {
+  border-color: rgba(255, 196, 84, 0.5);
+  background: rgba(255, 176, 32, 0.13);
+  color: #ffd489;
+}
+
+.pill-completed {
+  border-color: var(--hair-2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fg-3);
+}
+
+.pill-accent {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, #ffffff 18%);
+}
+
+.live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #ff4d6d;
+  box-shadow: 0 0 8px 1px rgba(255, 77, 109, 0.9);
+  animation: livePulse 1.8s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------- meters ----- */
+
+.meter {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 620ms var(--ease-expo);
+}
+
+/* ------------------------------------------------------- atmosphere ------- */
+
+.env-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(120% 90% at 50% 0%, rgba(0, 0, 0, 0.85), transparent 72%);
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, rgba(0, 0, 0, 0.85), transparent 72%);
+  animation: gridPan 42s linear infinite;
+}
+
+.env-scan {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.045) 0px,
+    rgba(255, 255, 255, 0.045) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+}
+
+.env-vignette {
+  background:
+    radial-gradient(120% 80% at 50% 0%, transparent 30%, rgba(0, 0, 0, 0.72) 100%),
+    linear-gradient(180deg, rgba(2, 4, 9, 0.72) 0%, transparent 26%, transparent 62%, rgba(2, 4, 9, 0.92) 100%);
+}
+
+.env-shaft {
+  position: absolute;
+  top: -30%;
+  height: 160%;
+  width: 26%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 22%, transparent) 42%,
+    transparent
+  );
+  filter: blur(38px);
+  opacity: 0.4;
+  transform-origin: top center;
+  animation: shaftSway 16s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.dust {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: dustDrift linear infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------- decorators ----- */
+
+.corner-tick::before,
+.corner-tick::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.corner-tick::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+
+.corner-tick::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+.divider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--hair-2) 18%, var(--hair-2) 82%, transparent);
+}
+
+/* ------------------------------------------------------------ keyframes --- */
+
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes gridPan {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 64px 64px;
+  }
+}
+
+@keyframes shaftSway {
+  0%,
+  100% {
+    transform: translateX(0) rotate(8deg);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translateX(26px) rotate(13deg);
+    opacity: 0.5;
+  }
+}
+
+@keyframes dustDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  88% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(18px, -140px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sweepAcross {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes tactilePress {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* CSS-driven staggered entrance (fallback / static lists) */
+.stagger > * {
+  animation: riseIn 640ms var(--ease-expo) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* -------------------------------------------- legacy motion utilities ---- */
+
 .keycap-3d {
   box-shadow:
     0 6px 0 rgba(4, 8, 18, 0.9),
     0 10px 20px rgba(0, 0, 0, 0.6),
     inset 0 1px 1px rgba(255, 255, 255, 0.25);
   transition:
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms ease,
-    background-color 180ms ease;
+    transform 160ms var(--ease-expo),
+    box-shadow 160ms var(--ease-expo),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.keycap-3d:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 8px 0 rgba(4, 8, 18, 0.9),
+    0 14px 26px rgba(0, 0, 0, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.32);
 }
 
 .keycap-3d:active {
-  transform: translateY(3px) scale(0.94);
+  transform: translateY(3px) scale(0.95);
   box-shadow:
     0 2px 0 rgba(4, 8, 18, 0.92),
     0 4px 10px rgba(0, 0, 0, 0.55),
@@ -73,7 +800,6 @@
     inset 0 1px 1px rgba(255, 255, 255, 0.35);
 }
 
-/* Safe area padding helpers */
 .pt-safe {
   padding-top: max(1rem, env(safe-area-inset-top));
 }
@@ -82,9 +808,9 @@
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
-/* Keyframe animations for self-explanatory icon-only motion glyphs */
 @keyframes laserScanY {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(-6px);
     opacity: 0.45;
   }
@@ -124,7 +850,8 @@
 }
 
 @keyframes nudgeLeft {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(0);
   }
   50% {
@@ -133,7 +860,8 @@
 }
 
 @keyframes breatheOutward {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(0.94);
   }
   50% {
@@ -142,7 +870,8 @@
 }
 
 @keyframes clashPulse {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1) rotate(0deg);
   }
   50% {
@@ -207,12 +936,13 @@
   animation: skeletonShimmer 1.8s linear infinite;
 }
 
-/* Portal Warp Expansion */
+/* --------------------------------------------------- portal transition ---- */
+
 @keyframes portalWarpExpand {
   0% {
     clip-path: circle(32px at var(--portal-x, 52px) var(--portal-y, calc(100% - 56px)));
-    opacity: 0.6;
-    transform: scale(0.96);
+    opacity: 0.65;
+    transform: scale(0.965);
   }
   100% {
     clip-path: circle(150vmax at var(--portal-x, 52px) var(--portal-y, calc(100% - 56px)));
@@ -230,19 +960,68 @@
   100% {
     clip-path: circle(24px at var(--portal-x, 52px) var(--portal-y, calc(100% - 56px)));
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.965);
   }
 }
 
 .portal-warp-enter {
-  animation: portalWarpExpand 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: portalWarpExpand 820ms var(--ease-expo) forwards;
 }
 
 .portal-warp-exit {
-  animation: portalWarpCollapse 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: portalWarpCollapse 760ms var(--ease-expo) forwards;
 }
 
+/* ---------------------------------------------------------- scrollbars ---- */
+
+.arena-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.arena-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.arena-scroll::-webkit-scrollbar-track {
+  background: rgba(10, 16, 30, 0.35);
+}
+
+.arena-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.26);
+  border-radius: 9999px;
+}
+
+.arena-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(203, 213, 225, 0.42);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* --------------------------------------------------- reduced motion ------- */
+
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .env-grid,
+  .env-shaft,
+  .dust,
   .anim-laser-scan,
   .anim-voice-ring,
   .anim-orb-cw,
@@ -250,24 +1029,197 @@
   .anim-nudge-left,
   .anim-breathe-out,
   .anim-clash,
-  .anim-wave-emit {
+  .anim-wave-emit,
+  .stagger > * {
     animation: none !important;
   }
+
+  .btn:hover,
+  .keycap-3d:hover {
+    transform: none;
+  }
+
+  .btn::before {
+    display: none;
+  }
+
   .portal-warp-enter,
   .portal-warp-exit {
     animation-duration: 180ms !important;
   }
 }
 
-/* Custom sleek dark scrollbar for internal scrollable panels */
-.arena-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+
+/* =========================================================================
+   GAME WORLDS
+   Each discipline paints these surfaces with its own palette + geometry.
+   ========================================================================= */
+
+/* World-tinted panel: reads its colours from --world-panel-from/to. */
+.world-panel {
+  position: relative;
+  border-radius: 4px 18px 4px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.08));
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(168deg, var(--world-panel-from, #0d1622), var(--world-panel-to, #04080e));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -22px 40px -30px rgba(0, 0, 0, 0.9),
+    0 26px 60px -26px rgba(0, 0, 0, 0.95);
+  overflow: hidden;
 }
-.arena-scroll::-webkit-scrollbar-track {
-  background: rgba(10, 16, 30, 0.4);
+
+.world-panel-sm {
+  border-radius: 3px 12px 3px 12px;
 }
-.arena-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
-  border-radius: 9999px;
+
+/* Broadcast slab (football score), stencil (CS2), impact (COD/VS), serif (MOBA) */
+.t-slab {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-stencil {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-impact {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-serif-num {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactical hazard stripe */
+.hazard-strip {
+  background: repeating-linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 55%, transparent) 0 8px,
+    transparent 8px 17px
+  );
+}
+
+/* Football mown pitch stripes */
+.pitch-stripes {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0 14px,
+    rgba(255, 255, 255, 0) 14px 28px
+  );
+}
+
+/* Corner lock: tactical brackets on any surface */
+.bracket-frame::before,
+.bracket-frame::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  pointer-events: none;
+}
+
+.bracket-frame::before {
+  top: 4px;
+  left: 4px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.bracket-frame::after {
+  right: 4px;
+  bottom: 4px;
+  border-left: 0;
+  border-top: 0;
+}
+
+/* Thin scan bar that runs down tactical surfaces */
+.scan-bar {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.6;
+  animation: scanDown 5.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes scanDown {
+  0% {
+    top: 6%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.4;
+  }
+  100% {
+    top: 94%;
+    opacity: 0;
+  }
+}
+
+@keyframes radarSweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.anim-radar {
+  animation: radarSweep 4.6s linear infinite;
+  transform-origin: center;
+}
+
+/* Versus divider: angled split edge */
+.versus-edge {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10% 50%);
+}
+
+/* World stage tile used on the command deck */
+.stage-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px 16px 4px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition:
+    transform 320ms var(--ease-expo),
+    border-color 260ms ease,
+    box-shadow 320ms var(--ease-expo);
+}
+
+.stage-tile:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--accent) 90%, transparent);
+}
+
+.stage-tile:active {
+  transform: translateY(0) scale(0.988);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-bar,
+  .anim-radar {
+    animation: none !important;
+  }
 }

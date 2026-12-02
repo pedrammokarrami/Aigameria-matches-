@@ -5,6 +5,8 @@ import { BACKDROP_SCENES } from '../../utils/visionLogic';
 interface HolographicBackdropStageProps {
   sceneIndex: number;
   accentHex?: string;
+  /** When false the stage keeps its last frame and stops rendering. */
+  active?: boolean;
 }
 
 const VERTEX_SHADER = `
@@ -42,51 +44,85 @@ const FRAGMENT_SHADER = `
     return (uv - 0.5) * scale + 0.5;
   }
 
+  float hash21(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
   void main() {
     vec2 cuv = coverUv(vUv, uResolution, uTexResolution);
 
-    // Subtle parallax drift
-    vec2 drift = vec2(sin(uTime * 0.18) * 0.004, cos(uTime * 0.14) * 0.003);
-    vec2 sampleUv = clamp(cuv + drift, 0.002, 0.998);
+    // Layered parallax drift gives the plate a slow, breathing camera move.
+    vec2 drift = vec2(
+      sin(uTime * 0.11) * 0.006 + sin(uTime * 0.37) * 0.0014,
+      cos(uTime * 0.09) * 0.0042
+    );
+    vec2 sampleUv = clamp(cuv + drift, 0.001, 0.999);
 
-    vec3 fallbackBg = vec3(0.02, 0.032, 0.07);
+    vec3 fallbackBg = vec3(0.008, 0.014, 0.026);
     vec3 colFrom = uHasFrom > 0.5 ? texture2D(uTexFrom, sampleUv).rgb : fallbackBg;
     vec3 colTo = uHasTo > 0.5 ? texture2D(uTexTo, sampleUv).rgb : colFrom;
 
-    // Holographic scan-wave sweep from bottom to top during transition
-    float scanCenter = mix(-0.15, 1.15, uTransition);
-    float wave = sin(sampleUv.x * 16.0 + uTime * 3.0) * 0.015;
+    // Holographic scan-wave sweep during scene transitions.
+    float scanCenter = mix(-0.2, 1.2, uTransition);
+    float wave = sin(sampleUv.x * 14.0 + uTime * 2.2) * 0.02;
     float dist = (sampleUv.y + wave) - scanCenter;
 
-    float mask = smoothstep(0.08, -0.08, dist);
-    vec3 morphed = mix(colFrom, colTo, mask);
+    float mask = smoothstep(0.10, -0.10, dist);
+    vec3 col = mix(colFrom, colTo, mask);
 
-    // Glowing holographic scanline edge during active morph
     float activeMorph = sin(uTransition * 3.14159265);
-    float scanBeam = exp(-abs(dist) * 34.0) * activeMorph;
-    morphed += uAccent * scanBeam * 0.85;
+    col += uAccent * exp(-abs(dist) * 30.0) * activeMorph * 0.9;
 
-    // Subtle holographic micro-grid & atmospheric depth vignette
-    float scanLines = sin(vUv.y * uResolution.y * 0.5) * 0.014;
-    morphed -= scanLines;
+    // Volumetric light shafts raking through the arena haze.
+    float shaft = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float x = 0.2 + fi * 0.29 + sin(uTime * 0.16 + fi * 2.1) * 0.06;
+      float band = smoothstep(0.11, 0.0, abs(vUv.x - x));
+      band *= smoothstep(1.08, 0.22, vUv.y);
+      shaft += band * (0.55 + 0.45 * sin(uTime * 0.5 + fi * 1.7));
+    }
+    col += uAccent * shaft * 0.075;
 
-    float vignette = smoothstep(1.15, 0.25, distance(vUv, vec2(0.5)));
-    morphed *= mix(0.45, 0.88, vignette);
+    // Floating energy dust.
+    vec2 gp = vUv * vec2(38.0, 24.0);
+    vec2 cell = floor(gp);
+    vec2 f = fract(gp) - 0.5;
+    float h = hash21(cell);
+    float rise = fract(uTime * 0.06 + h);
+    float mote = smoothstep(0.085, 0.0, length(f - vec2((h - 0.5) * 0.6, (rise - 0.5) * 0.85)));
+    col += vec3(0.62, 0.86, 1.0) * mote * step(0.87, h) * 0.4;
 
-    // Keep background deep enough for crisp HUD legibility
-    morphed = mix(morphed, fallbackBg, 0.32);
+    // Cool rim light at the frame edge.
+    float rim = smoothstep(0.55, 1.15, distance(vUv, vec2(0.5)));
+    col += uAccent * rim * 0.035;
 
-    gl_FragColor = vec4(morphed, 1.0);
+    // Fine sensor grain + scanlines keep gradients from banding.
+    col += (hash21(vUv * uResolution.xy + uTime) - 0.5) * 0.018;
+    col -= sin(vUv.y * uResolution.y * 0.6) * 0.010;
+
+    // Depth crush + vignette for HUD legibility.
+    float vign = smoothstep(1.28, 0.2, distance(vUv, vec2(0.5)));
+    col *= mix(0.3, 0.94, vign);
+    col = mix(col, fallbackBg, 0.2);
+
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
 export function HolographicBackdropStage({
   sceneIndex,
   accentHex = '#38bdf8',
+  active = true,
 }: HolographicBackdropStageProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const targetIndexRef = useRef<number>(sceneIndex);
   const accentColorRef = useRef<THREE.Color>(new THREE.Color(accentHex));
+  const activeRef = useRef<boolean>(active);
+
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     targetIndexRef.current = Math.max(0, Math.min(BACKDROP_SCENES.length - 1, sceneIndex));
@@ -130,7 +166,7 @@ export function HolographicBackdropStage({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -251,6 +287,12 @@ export function HolographicBackdropStage({
 
     const tick = () => {
       if (disposed) return;
+      // Skip all GPU work while the stage is covered (portal open) or the tab
+      // is hidden; the canvas keeps its last frame so nothing flashes.
+      if (!activeRef.current || (typeof document !== 'undefined' && document.hidden)) {
+        frameId = requestAnimationFrame(tick);
+        return;
+      }
       const nowMs = performance.now();
       const dt = Math.min(0.1, Math.max(0.001, (nowMs - lastTimeMs) / 1000));
       lastTimeMs = nowMs;

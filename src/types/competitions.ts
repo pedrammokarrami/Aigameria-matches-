@@ -8,7 +8,20 @@ export type ArenaView = 'landing' | 'game-arena';
 
 export type ArenaDockTab = 'majors' | 'lobbies' | 'activity';
 
-export type TournamentStatus = 'LIVE' | 'UPCOMING' | 'FINALS';
+export type TournamentStatus = 'LIVE' | 'UPCOMING' | 'FINALS' | 'COMPLETED';
+
+export type MatchResultWinner = 'A' | 'B' | 'DRAW';
+
+export interface MatchResult {
+  scoreA: number;
+  scoreB: number;
+  winner: MatchResultWinner;
+  settledAt: string;
+}
+
+export type MatchSortKey = 'status' | 'prize' | 'volume' | 'fanbase' | 'soonest';
+
+export type MatchStatusFilter = 'all' | 'live' | 'upcoming' | 'completed';
 
 export interface DisciplineThemeConfig {
   id: GameDiscipline;
@@ -113,6 +126,9 @@ export interface CompetitionMatch {
   fanSupport: FanSupportState;
   predictionOdds: PredictionOddsTelemetry;
   formatLabel: string;
+  roundLabel?: string;
+  stageLabel?: string;
+  result?: MatchResult;
   fcMeta?: FcMatchMeta;
   cs2Meta?: Cs2MatchMeta;
   codMeta?: CodMatchMeta;
