@@ -141,7 +141,7 @@ export function CompetitionsArenaHost({
   };
 
   const activeTheme = disciplineFilter === 'all' ? null : DISCIPLINE_THEMES[disciplineFilter];
-  const themeBackdropIndex = disciplineFilter === 'all' ? 0 : activeTheme.backdropIndex;
+  const themeBackdropIndex = activeTheme ? activeTheme.backdropIndex : 0;
   const activeBackdropKey = backdropKeyFor(disciplineFilter, section, initialDiscipline);
   const backdropUrl = getArenaBackdropUrl(activeBackdropKey);
   const accent = activeTheme?.accentHex ?? '#58d8ff';

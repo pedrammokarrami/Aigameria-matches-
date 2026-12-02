@@ -141,8 +141,8 @@ export const HUB_WORLD: DisciplineWorld = {
   numeral: 'mono',
 };
 
-export function worldFor(id: WorldId | null | undefined): DisciplineWorld {
-  if (!id || id === 'hub') return HUB_WORLD;
+export function worldFor(id: WorldId | 'all' | null | undefined): DisciplineWorld {
+  if (!id || id === 'hub' || id === 'all') return HUB_WORLD;
   return WORLDS[id] ?? HUB_WORLD;
 }
 

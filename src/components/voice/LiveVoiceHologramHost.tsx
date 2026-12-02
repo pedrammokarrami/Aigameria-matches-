@@ -5,7 +5,7 @@ import {
   resolveRepoEntryLoader,
 } from '../../repos/repoRegistry';
 import { playPsBack, playPsSelect } from '../../utils/psMenuAudio';
-import { EndVoiceKeycap, GitHubLinkKeycap, MicToggleKeycap } from '../ui/TactileKeycaps';
+import { EndVoiceKeycap, MicToggleKeycap } from '../ui/TactileKeycaps';
 
 interface LiveVoiceHologramHostProps {
   onClose: () => void;
@@ -131,10 +131,15 @@ export function LiveVoiceHologramHost({ onClose }: LiveVoiceHologramHostProps) {
           </Suspense>
         ) : (
           <div className="w-full max-w-md rounded-3xl border border-violet-400/25 bg-slate-950/75 shadow-[0_24px_64px_rgba(0,0,0,0.8)] p-8 flex flex-col items-center gap-5 text-center">
-            <GitHubLinkKeycap
+            <a
               href={repoUrl}
-              label="Open Aipetros-live-avatar-hologram on GitHub"
-            />
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open Aipetros-live-avatar-hologram on GitHub"
+              className="btn btn-secondary h-9 px-3 text-[11.5px]"
+            >
+              Open avatar repository
+            </a>
             <div className="space-y-1.5">
               <p className="font-display text-sm tracking-wider text-slate-200">
                 pedrammokarrami/Aipetros-live-avatar-hologram

@@ -33,7 +33,7 @@ export interface ArenaDataSource {
   join(matchId: string, joined: boolean): Promise<void>;
   support(matchId: string, side: Side): Promise<void>;
   predict(matchId: string, side: Side, stake: number): Promise<void>;
-  async createChallenge(
+  createChallenge(
     payload: CreateChallengePayload
   ): Promise<{ ok: boolean; match?: CompetitionMatch; error?: string }>;
   subscribe(onEvent: (event: CompetitionStreamEvent) => void): () => void;
