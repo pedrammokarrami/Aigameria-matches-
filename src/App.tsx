@@ -322,7 +322,7 @@ export default function App() {
 
                 <div className="relative min-w-0 flex-1">
                   <label htmlFor="aigameria-search" className="sr-only">
-                    Search games, builds, telemetry, or challenges
+                    Search game, boss or match
                   </label>
                   <ArenaIcon
                     name="search"
@@ -557,6 +557,24 @@ export default function App() {
                       />
                     ))}
                   </div>
+                  {railMatches.length === 0 ? (
+                    <div className="panel-flat rounded-[12px] px-3 py-4 text-center">
+                      <p className="text-[11.5px] text-slate-300">Arena feed is empty</p>
+                      <p className="mt-0.5 text-[10.5px] text-slate-500">
+                        Live matches appear here as soon as the API responds.
+                      </p>
+                      <AaaButton
+                        variant="ghost"
+                        size="sm"
+                        icon="activity"
+                        accent={activeAccentHex}
+                        className="mt-2"
+                        onClick={() => handleOpenArena()}
+                      >
+                        Open match center
+                      </AaaButton>
+                    </div>
+                  ) : null}
                 </section>
 
                 <section aria-label="World majors" className="space-y-2">
@@ -565,6 +583,14 @@ export default function App() {
                     title="World majors in play"
                     accent={activeAccentHex}
                   />
+                  {topMajors.length === 0 ? (
+                    <div className="panel-flat rounded-[12px] px-3 py-4 text-center">
+                      <p className="text-[11.5px] text-slate-300">No majors scheduled yet</p>
+                      <p className="mt-0.5 text-[10.5px] text-slate-500">
+                        Tournament stages appear here once the API responds.
+                      </p>
+                    </div>
+                  ) : null}
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     {topMajors.map((major) => {
                       const theme = DISCIPLINE_THEMES[major.discipline];

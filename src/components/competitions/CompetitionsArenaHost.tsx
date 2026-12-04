@@ -118,7 +118,18 @@ export function CompetitionsArenaHost({
   const [tournaments, setTournaments] = useState<MajorTournament[]>([]);
   const [slips, setSlips] = useState<PredictionSlip[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const handleRefresh = useCallback(async () => {
+    playPsSelect();
+    setRefreshing(true);
+    const bundle = await fetchArenaBundle();
+    setMatches(bundle.matches);
+    setTournaments(bundle.tournaments);
+    setLoading(false);
+    setRefreshing(false);
+  }, []);
 
   const [detailMatchId, setDetailMatchId] = useState<string | null>(initialMatchId);
   const [showCreateSheet, setShowCreateSheet] = useState(false);
@@ -454,6 +465,17 @@ export function CompetitionsArenaHost({
           {world.nativeLabel}
         </span>
 
+        <AaaButton
+          variant="ghost"
+          size="md"
+          iconOnly
+          icon="activity"
+          accent={accent}
+          selected={refreshing}
+          aria-label="Refresh arena feed"
+          data-testid="arena-refresh-btn"
+          onClick={() => void handleRefresh()}
+        />
         <AaaButton
           variant={searchOpen ? 'secondary' : 'ghost'}
           size="md"
@@ -969,6 +991,14 @@ export function CompetitionsArenaHost({
                       title="All majors & world series"
                       accent={accent}
                     />
+                    {heroMajors.length === 0 ? (
+                      <div className="panel-flat rounded-[12px] px-3 py-5 text-center">
+                        <p className="text-[11.5px] text-slate-300">No majors scheduled yet</p>
+                        <p className="mt-0.5 text-[10px] text-slate-500">
+                          World stages appear here once the API responds.
+                        </p>
+                      </div>
+                    ) : null}
                     <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                       {heroMajors.map((major) => {
                         const majorTheme = DISCIPLINE_THEMES[major.discipline];

@@ -53,11 +53,14 @@ Components never call `fetch`, never read env vars and never touch fixtures.
 `resolveArenaDataSource()` picks the adapter once at module load:
 
 - **live** — `HttpArenaDataSource`, used when `VITE_API_BASE_URL` is set. If the
-  backend is unreachable, `fetchBundle()` falls back to fixtures so the arena never
-  blanks; write calls run through `postSilently` and report failures to `onApiError`
-  instead of blocking the optimistic UI.
-- **local** — `LocalArenaDataSource`, serving the fixtures. Selected when no base URL
-  is configured or `VITE_ARENA_MODE="local"`.
+  backend is unreachable, `fetchBundle()` resolves an empty bundle so the arena shows
+  its empty states; write calls run through `postSilently` and report failures to
+  `onApiError` instead of blocking the optimistic UI.
+- **local** — `LocalArenaDataSource`, serving an empty bundle (no seeded data).
+  Selected when no base URL is configured or `VITE_ARENA_MODE="local"`.
+
+The app ships with **no sample data**: every list starts empty and fills from the API.
+The refresh button in the Arena Hub header re-requests the bundle at any time.
 
 Wiring a real backend only needs `VITE_API_BASE_URL` (REST) plus the same origin's
 WebSocket (`/ws/competitions`); if its payloads differ, edit `api/types.ts` and

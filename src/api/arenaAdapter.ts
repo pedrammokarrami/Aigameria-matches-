@@ -14,7 +14,7 @@ import type {
 import { apiClient, postSilently } from './client';
 import { hasLiveBackend, toWebSocketUrl } from './config';
 import { arenaEndpoints } from './endpoints';
-import { buildLocalChallenge, getFixtureMajors, getFixtureMatches } from './fixtures/arenaFixtures';
+import { buildLocalChallenge } from './fixtures/arenaFixtures';
 import { toChallengeRequest, toCompetitionMatch, toMajorTournament } from './mappers';
 import type {
   ArenaDataBundle,
@@ -39,8 +39,9 @@ export interface ArenaDataSource {
   subscribe(onEvent: (event: CompetitionStreamEvent) => void): () => void;
 }
 
-function localBundle(): ArenaDataBundle {
-  return { matches: getFixtureMatches(), tournaments: getFixtureMajors() };
+/** The arena starts empty and fills from the API. */
+function emptyBundle(): ArenaDataBundle {
+  return { matches: [], tournaments: [] };
 }
 
 /* ----------------------------------------------------------------- local --- */
@@ -49,7 +50,7 @@ export class LocalArenaDataSource implements ArenaDataSource {
   readonly kind = 'local' as const;
 
   async fetchBundle(): Promise<ArenaDataBundle> {
-    return localBundle();
+    return emptyBundle();
   }
 
   async like(): Promise<void> {
@@ -90,8 +91,8 @@ export class HttpArenaDataSource implements ArenaDataSource {
       ]);
       return { matches, tournaments: majors };
     } catch {
-      // A cold or unreachable backend must never blank the arena.
-      return localBundle();
+      // Unreachable backend: keep the arena empty rather than seeded.
+      return emptyBundle();
     }
   }
 
