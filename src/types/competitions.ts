@@ -172,6 +172,9 @@ export interface CreateChallengePayload {
   mode: CompetitionMode;
   initialPoolStake: number;
   formatLabel?: string;
+  /** The player who publishes it: the hub's own session, when one is signed in. */
+  userId?: string;
+  displayName?: string;
 }
 
 export interface CompetitionStreamEvent {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   fetchArenaBundle,
+  hubPlayer,
   publishQuickChallenge,
   sendFanRally,
   sendJoinToggle,
@@ -116,6 +117,13 @@ export function CompetitionsArenaHost({
   const [carouselIdx, setCarouselIdx] = useState(0);
 
   const [matches, setMatches] = useState<CompetitionMatch[]>([]);
+  // The card moves only after the arena accepted the write, so the match as the
+  // screen has it now is read here rather than guessed from a tap.
+  const matchesRef = useRef<CompetitionMatch[]>([]);
+  const [arenaNotice, setArenaNotice] = useState('');
+  useEffect(() => {
+    matchesRef.current = matches;
+  }, [matches]);
   const [tournaments, setTournaments] = useState<MajorTournament[]>([]);
   const [slips, setSlips] = useState<PredictionSlip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -283,110 +291,146 @@ export function CompetitionsArenaHost({
 
   const handleJoinToggle = useCallback((matchId: string) => {
     playPsSelect();
-    let nextJoined = false;
-    setMatches((prev) =>
-      prev.map((m) => {
-        if (m.id !== matchId) return m;
-        nextJoined = !m.userJoined;
-        const delta = nextJoined ? 1 : -1;
-        return {
-          ...m,
-          userJoined: nextJoined,
-          sideA:
-            m.mode === 'squad' && m.sideA.rosterMax
-              ? {
-                  ...m.sideA,
-                  rosterFilled: Math.max(
-                    0,
-                    Math.min(m.sideA.rosterMax, (m.sideA.rosterFilled ?? 0) + delta)
-                  ),
-                }
-              : m.sideA,
-        };
-      })
-    );
-    void sendJoinToggle(matchId, nextJoined);
+    const target = matchesRef.current.find((m) => m.id === matchId);
+    if (!target) return;
+    const nextJoined = !target.userJoined;
+    // The seat is shown as taken only after the arena took it.
+    void sendJoinToggle(matchId, nextJoined).then((ok) => {
+      if (!ok) {
+        setArenaNotice('The arena did not take that seat: the match is unchanged.');
+        return;
+      }
+      setArenaNotice('');
+      setMatches((prev) =>
+        prev.map((m) => {
+          if (m.id !== matchId) return m;
+          const delta = nextJoined ? 1 : -1;
+          return {
+            ...m,
+            userJoined: nextJoined,
+            sideA:
+              m.mode === 'squad' && m.sideA.rosterMax
+                ? {
+                    ...m.sideA,
+                    rosterFilled: Math.max(
+                      0,
+                      Math.min(m.sideA.rosterMax, (m.sideA.rosterFilled ?? 0) + delta)
+                    ),
+                  }
+                : m.sideA,
+          };
+        })
+      );
+    });
   }, []);
 
   const handleLikeToggle = useCallback((matchId: string) => {
     playPsSelect();
-    setMatches((prev) =>
-      prev.map((m) =>
-        m.id === matchId
-          ? {
-              ...m,
-              userLiked: !m.userLiked,
-              likesCount: m.likesCount + (m.userLiked ? -1 : 1),
-            }
-          : m
-      )
-    );
-    void sendLikeToggle(matchId);
+    const target = matchesRef.current.find((m) => m.id === matchId);
+    if (!target) return;
+    const liked = !target.userLiked;
+    void sendLikeToggle(matchId, liked).then((ok) => {
+      if (!ok) {
+        setArenaNotice('The arena did not take that like: the count is unchanged.');
+        return;
+      }
+      setArenaNotice('');
+      setMatches((prev) =>
+        prev.map((m) =>
+          m.id === matchId
+            ? { ...m, userLiked: liked, likesCount: Math.max(0, m.likesCount + (liked ? 1 : -1)) }
+            : m
+        )
+      );
+    });
   }, []);
 
   const handleFanRally = useCallback((matchId: string, side: 'A' | 'B') => {
     playPsSelect();
-    setMatches((prev) =>
-      prev.map((m) => {
-        if (m.id !== matchId || m.fanSupport.userSupportedSide === side) return m;
-        return {
-          ...m,
-          fanSupport: {
-            sideAFans: m.fanSupport.sideAFans + (side === 'A' ? 1 : 0),
-            sideBFans: m.fanSupport.sideBFans + (side === 'B' ? 1 : 0),
-            userSupportedSide: side,
-          },
-        };
-      })
-    );
-    void sendFanRally(matchId, side);
+    const target = matchesRef.current.find((m) => m.id === matchId);
+    if (!target || target.fanSupport.userSupportedSide === side) return;
+    void sendFanRally(matchId, side).then((ok) => {
+      if (!ok) {
+        setArenaNotice('The arena did not take that fan pick: the stands are unchanged.');
+        return;
+      }
+      setArenaNotice('');
+      setMatches((prev) =>
+        prev.map((m) => {
+          if (m.id !== matchId || m.fanSupport.userSupportedSide === side) return m;
+          return {
+            ...m,
+            fanSupport: {
+              sideAFans: m.fanSupport.sideAFans + (side === 'A' ? 1 : 0),
+              sideBFans: m.fanSupport.sideBFans + (side === 'B' ? 1 : 0),
+              userSupportedSide: side,
+            },
+          };
+        })
+      );
+    });
   }, []);
 
   const handleConfirmPrediction = (matchId: string, side: 'A' | 'B', stake: number) => {
-    const target = matches.find((m) => m.id === matchId);
+    const target = matchesRef.current.find((m) => m.id === matchId);
     if (!target) return;
 
     const entry = side === 'A' ? target.sideA : target.sideB;
     const odds = side === 'A' ? target.predictionOdds.sideAOdds : target.predictionOdds.sideBOdds;
 
-    setMatches((prev) =>
-      prev.map((m) =>
-        m.id === matchId
-          ? {
-              ...m,
-              predictionOdds: {
-                ...m.predictionOdds,
-                totalPoolVolume: m.predictionOdds.totalPoolVolume + stake,
-                userBackedSide: side,
-              },
-            }
-          : m
-      )
-    );
+    // No slip is written for a stake the arena did not take.
+    void sendPrediction(matchId, side, stake).then((ok) => {
+      if (!ok) {
+        setArenaNotice('The arena did not take that prediction: no coins were staked.');
+        return;
+      }
+      setArenaNotice('');
+      setMatches((prev) =>
+        prev.map((m) =>
+          m.id === matchId
+            ? {
+                ...m,
+                predictionOdds: {
+                  ...m.predictionOdds,
+                  totalPoolVolume: m.predictionOdds.totalPoolVolume + stake,
+                  userBackedSide: side,
+                },
+              }
+            : m
+        )
+      );
 
-    const slip: PredictionSlip = {
-      id: `slip-${Date.now()}`,
-      matchId: target.id,
-      matchTitle: target.title,
-      discipline: target.discipline,
-      side,
-      sideName: entry.name,
-      sideTag: entry.tag,
-      odds,
-      stake,
-      potentialReturn: computePredictionReturn(stake, odds),
-      placedAt: new Date().toISOString(),
-    };
-    setSlips((prev) => [slip, ...prev]);
-    void sendPrediction(matchId, side, stake);
+      const slip: PredictionSlip = {
+        id: `slip-${Date.now()}`,
+        matchId: target.id,
+        matchTitle: target.title,
+        discipline: target.discipline,
+        side,
+        sideName: entry.name,
+        sideTag: entry.tag,
+        odds,
+        stake,
+        potentialReturn: computePredictionReturn(stake, odds),
+        placedAt: new Date().toISOString(),
+      };
+      setSlips((prev) => [slip, ...prev]);
+    });
   };
 
   const handleCreateSubmit = async (payload: CreateChallengePayload) => {
     setSubmittingCreate(true);
-    const res = await publishQuickChallenge(payload);
+    // The match is published as the player the hub signed in, when it has one.
+    const me = await hubPlayer().catch(() => null);
+    const res = await publishQuickChallenge(
+      me ? { ...payload, userId: me.userId, displayName: me.displayName } : payload
+    );
     setSubmittingCreate(false);
-    if (!res.ok || !res.match) return;
+    if (!res.ok || !res.match) {
+      setArenaNotice(res.error || 'The arena did not publish that match: nothing was created.');
+      return;
+    }
 
+    setArenaNotice('');
     setMatches((prev) => [res.match!, ...prev]);
     setDisciplineFilter(payload.discipline);
     setModeFilter(payload.mode);
@@ -782,6 +826,17 @@ export function CompetitionsArenaHost({
                       </div>
                     ) : null}
                   </div>
+
+                  {arenaNotice ? (
+                    <p
+                      role="status"
+                      data-testid="arena-write-notice"
+                      className="rounded-xl border px-3 py-2 text-[11.5px] leading-snug text-slate-100"
+                      style={{ borderColor: `${world.accent}44`, background: `${world.accent}12` }}
+                    >
+                      {arenaNotice}
+                    </p>
+                  ) : null}
 
                   {loading ? (
                     <MatchSkeletons />

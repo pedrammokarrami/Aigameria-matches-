@@ -96,6 +96,8 @@ export interface ChallengeRequestDto {
   mode: CompetitionMode;
   initialPoolStake: number;
   format?: string;
+  user_id?: string;
+  display_name?: string;
 }
 
 export interface ChallengeResponseDto {

@@ -54,10 +54,12 @@ Components never call `fetch`, never read env vars and never touch fixtures.
 
 - **live** — `HttpArenaDataSource`, used when `VITE_API_BASE_URL` is set. If the
   backend is unreachable, `fetchBundle()` resolves an empty bundle so the arena shows
-  its empty states; write calls run through `postSilently` and report failures to
-  `onApiError` instead of blocking the optimistic UI.
-- **local** — `LocalArenaDataSource`, serving an empty bundle (no seeded data).
-  Selected when no base URL is configured or `VITE_ARENA_MODE="local"`.
+  its empty states. A write is awaited, and the card moves only when the arena
+  accepted it; a refused like, join, fan pick, prediction or challenge says so in
+  the arena and leaves the match as it was.
+- **local** — `LocalArenaDataSource`, serving an empty bundle (no seeded data) and
+  refusing every write, because no backend stands behind it. Selected when no base
+  URL is configured or `VITE_ARENA_MODE="local"`.
 
 The app ships with **no sample data**: every list starts empty and fills from the API.
 The refresh button in the Arena Hub header re-requests the bundle at any time.

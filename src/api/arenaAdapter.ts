@@ -11,10 +11,9 @@ import type {
   CompetitionStreamEvent,
   CreateChallengePayload,
 } from '../types/competitions';
-import { apiClient, postSilently } from './client';
+import { apiClient } from './client';
 import { hasLiveBackend, toWebSocketUrl } from './config';
 import { arenaEndpoints } from './endpoints';
-import { buildLocalChallenge } from './fixtures/arenaFixtures';
 import { toChallengeRequest, toCompetitionMatch, toMajorTournament } from './mappers';
 import type {
   ArenaDataBundle,
@@ -29,10 +28,10 @@ export type ArenaDataSourceKind = 'live' | 'local';
 export interface ArenaDataSource {
   readonly kind: ArenaDataSourceKind;
   fetchBundle(): Promise<ArenaDataBundle>;
-  like(matchId: string): Promise<void>;
-  join(matchId: string, joined: boolean): Promise<void>;
-  support(matchId: string, side: Side): Promise<void>;
-  predict(matchId: string, side: Side, stake: number): Promise<void>;
+  like(matchId: string, liked: boolean): Promise<boolean>;
+  join(matchId: string, joined: boolean): Promise<boolean>;
+  support(matchId: string, side: Side): Promise<boolean>;
+  predict(matchId: string, side: Side, stake: number): Promise<boolean>;
   createChallenge(
     payload: CreateChallengePayload
   ): Promise<{ ok: boolean; match?: CompetitionMatch; error?: string }>;
@@ -53,24 +52,30 @@ export class LocalArenaDataSource implements ArenaDataSource {
     return emptyBundle();
   }
 
-  async like(): Promise<void> {
-    /* optimistic UI only until a backend exists */
+  /* No backend is configured, so nothing is written: the screen says so. */
+
+  async like(): Promise<boolean> {
+    return false;
   }
 
-  async join(): Promise<void> {
-    /* optimistic UI only until a backend exists */
+  async join(): Promise<boolean> {
+    return false;
   }
 
-  async support(): Promise<void> {
-    /* optimistic UI only until a backend exists */
+  async support(): Promise<boolean> {
+    return false;
   }
 
-  async predict(): Promise<void> {
-    /* optimistic UI only until a backend exists */
+  async predict(): Promise<boolean> {
+    return false;
   }
 
-  async createChallenge(payload: CreateChallengePayload) {
-    return { ok: true, match: buildLocalChallenge(payload) };
+  async createChallenge() {
+    // Without a backend the forged match would be one the page invented.
+    return {
+      ok: false,
+      error: 'No arena backend is configured, so the match was not published.',
+    };
   }
 
   subscribe(): () => void {
@@ -108,31 +113,50 @@ export class HttpArenaDataSource implements ArenaDataSource {
     return data.tournaments.map(toMajorTournament);
   }
 
-  async like(matchId: string): Promise<void> {
-    await postSilently(arenaEndpoints.like(matchId));
+  async like(matchId: string, liked: boolean): Promise<boolean> {
+    return this.write(arenaEndpoints.like(matchId), { liked });
   }
 
-  async join(matchId: string, joined: boolean): Promise<void> {
-    await postSilently(arenaEndpoints.join(matchId), { joined });
+  async join(matchId: string, joined: boolean): Promise<boolean> {
+    return this.write(arenaEndpoints.join(matchId), { joined });
   }
 
-  async support(matchId: string, side: Side): Promise<void> {
-    await postSilently(arenaEndpoints.support(matchId), { side });
+  async support(matchId: string, side: Side): Promise<boolean> {
+    return this.write(arenaEndpoints.support(matchId), { side });
   }
 
-  async predict(matchId: string, side: Side, stake: number): Promise<void> {
-    await postSilently(arenaEndpoints.predict(matchId), { side, stake });
+  async predict(matchId: string, side: Side, stake: number): Promise<boolean> {
+    return this.write(arenaEndpoints.predict(matchId), { side, stake });
   }
 
   async createChallenge(payload: CreateChallengePayload) {
-    const response = await postSilently<ChallengeResponseDto>(
-      arenaEndpoints.challenges,
-      toChallengeRequest(payload)
-    );
-    const dto = response?.match;
-    if (dto) return { ok: true, match: toCompetitionMatch(dto) };
-    // Offline-friendly fallback keeps the forge flow usable.
-    return { ok: true, match: buildLocalChallenge(payload) };
+    try {
+      const response = await apiClient.post<ChallengeResponseDto>(
+        arenaEndpoints.challenges,
+        toChallengeRequest(payload)
+      );
+      const dto = response?.match;
+      if (!dto) {
+        return { ok: false, error: 'The arena answered without the match it was asked to publish.' };
+      }
+      return { ok: true, match: toCompetitionMatch(dto) };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'The arena did not publish that match.',
+      };
+    }
+  }
+
+  /** A write the arena has to accept before the screen shows it as done. */
+  private async write(path: string, body: unknown): Promise<boolean> {
+    try {
+      await apiClient.post(path, body);
+      return true;
+    } catch {
+      // The reason is reported through `onApiError`; the screen says it failed.
+      return false;
+    }
   }
 
   subscribe(onEvent: (event: CompetitionStreamEvent) => void): () => void {

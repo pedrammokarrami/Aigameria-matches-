@@ -104,5 +104,7 @@ export function toChallengeRequest(payload: CreateChallengePayload): ChallengeRe
     mode: payload.mode,
     initialPoolStake: payload.initialPoolStake,
     ...(payload.formatLabel ? { format: payload.formatLabel } : null),
+    ...(payload.userId ? { user_id: payload.userId } : null),
+    ...(payload.displayName ? { display_name: payload.displayName } : null),
   };
 }
