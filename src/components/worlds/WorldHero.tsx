@@ -37,6 +37,12 @@ function FormDots({ wins = 0, tone }: { wins: number; tone: string }) {
   );
 }
 
+/** The match's own round or stage; nothing is drawn when the API has none. */
+function RoundLabel({ label, className }: { label: string; className: string }) {
+  if (!label) return null;
+  return <span className={className}>{label}</span>;
+}
+
 function HeroActions({
   match,
   world,
@@ -105,6 +111,7 @@ export function WorldHero({ world, match, nowMs, onOpen, onOdds }: WorldHeroProp
   const score = resolveMatchScore(match);
   const split = computeFanSplit(match.fanSupport.sideAFans, match.fanSupport.sideBFans);
   const clock = formatMatchClock(match, nowMs);
+  const roundLabel = match.roundLabel ?? match.stageLabel ?? '';
 
   if (world.hud === 'broadcast') {
     const fc = match.fcMeta;
@@ -124,9 +131,10 @@ export function WorldHero({ world, match, nowMs, onOpen, onOdds }: WorldHeroProp
               <span className="live-dot" aria-hidden="true" />
               {clock}
             </span>
-            <span className="font-mono-tabular text-[9px] uppercase tracking-[0.14em] text-slate-400">
-              {world.progressLabel}
-            </span>
+            <RoundLabel
+              className="font-mono-tabular text-[9px] uppercase tracking-[0.14em] text-slate-400"
+              label={roundLabel}
+            />
           </span>
         </div>
 
@@ -278,9 +286,10 @@ export function WorldHero({ world, match, nowMs, onOpen, onOdds }: WorldHeroProp
                 {score?.b ?? 0}
               </span>
             </div>
-            <span className="font-mono-tabular text-[8.5px] uppercase tracking-[0.14em] text-slate-500">
-              {world.progressLabel}
-            </span>
+            <RoundLabel
+              className="font-mono-tabular text-[8.5px] uppercase tracking-[0.14em] text-slate-500"
+              label={roundLabel}
+            />
           </div>
         </div>
 
@@ -552,7 +561,10 @@ export function WorldHero({ world, match, nowMs, onOpen, onOdds }: WorldHeroProp
           <span className="font-mono-tabular text-[9.5px] uppercase tracking-[0.12em] text-slate-400">
             {fg?.stageName ?? 'Main stage'}
           </span>
-          <span className="font-mono-tabular text-[9.5px] text-slate-400">{world.progressLabel}</span>
+          <RoundLabel
+            className="font-mono-tabular text-[9.5px] text-slate-400"
+            label={roundLabel}
+          />
         </div>
         <HeroActions match={match} world={world} onOpen={onOpen} onOdds={onOdds} />
       </div>

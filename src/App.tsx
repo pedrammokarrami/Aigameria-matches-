@@ -44,6 +44,7 @@ import {
   rankHeroMajors,
   sortMatches,
   totalFanbase,
+  worldProgressLabel,
 } from './utils/competitionsLogic';
 import { getArenaBackdropUrl } from './utils/arenaBackdrops';
 import {
@@ -506,7 +507,7 @@ export default function App() {
                               <span className="pill pill-live">{live}</span>
                             ) : (
                               <span className="font-mono-tabular text-[8px] uppercase tracking-[0.12em] text-slate-500">
-                                {w.progressLabel}
+                                {worldProgressLabel(deckMatches, id)}
                               </span>
                             )}
                           </span>

@@ -34,6 +34,7 @@ import {
   summarizeUserActivity,
   totalFanbase,
   wrapCarouselIndex,
+  worldProgressLabel,
 } from '../../utils/competitionsLogic';
 import { getArenaBackdropUrl } from '../../utils/arenaBackdrops';
 import { worldFor, worldVars } from '../../utils/disciplineWorlds';
@@ -447,7 +448,7 @@ export function CompetitionsArenaHost({
             style={{ color: world.accent }}
           >
             {counts.live > 0 ? <span className="live-dot" aria-hidden="true" /> : null}
-            {world.codename} · {world.progressLabel}
+            {world.codename} · {worldProgressLabel(matches, world.id)}
           </p>
           <h1
             className={`truncate text-[15px] font-bold leading-tight text-slate-50 sm:text-[17px] ${

@@ -18,7 +18,6 @@ export interface DisciplineWorld {
   /** Shouty in-world word: MATCHDAY, TACTICAL, DEPLOYMENT… */
   codename: string;
   nativeLabel: string;
-  progressLabel: string;
   /** Corner cut in px used by chamfered surfaces in this world. */
   chamfer: number;
   /** Tailwind grid classes for the match list. */
@@ -41,7 +40,6 @@ export const WORLDS: Record<GameDiscipline, DisciplineWorld> = {
     hud: 'broadcast',
     codename: 'MATCHDAY',
     nativeLabel: 'Kickoff Lobby',
-    progressLabel: 'MD 01',
     chamfer: 18,
     gridClass: 'grid-cols-1',
     accent: '#34d399',
@@ -58,7 +56,6 @@ export const WORLDS: Record<GameDiscipline, DisciplineWorld> = {
     hud: 'tactical',
     codename: 'TACTICAL',
     nativeLabel: 'Competitive Briefing',
-    progressLabel: 'ROUND 15',
     chamfer: 4,
     gridClass: 'grid-cols-1',
     accent: '#f59e0b',
@@ -75,7 +72,6 @@ export const WORLDS: Record<GameDiscipline, DisciplineWorld> = {
     hud: 'ops',
     codename: 'DEPLOYMENT',
     nativeLabel: 'Operations Lobby',
-    progressLabel: 'OPS LIVE',
     chamfer: 8,
     gridClass: 'grid-cols-1 md:grid-cols-2',
     accent: '#22d3ee',
@@ -92,7 +88,6 @@ export const WORLDS: Record<GameDiscipline, DisciplineWorld> = {
     hud: 'arcane',
     codename: 'DRAFT ROOM',
     nativeLabel: 'Arena Sanctum',
-    progressLabel: 'CM DRAFT',
     chamfer: 22,
     gridClass: 'grid-cols-1',
     accent: '#fbbf24',
@@ -109,7 +104,6 @@ export const WORLDS: Record<GameDiscipline, DisciplineWorld> = {
     hud: 'versus',
     codename: 'VERSUS',
     nativeLabel: 'Main Stage',
-    progressLabel: 'SET 03',
     chamfer: 0,
     gridClass: 'grid-cols-1',
     accent: '#fb7185',
@@ -128,7 +122,6 @@ export const HUB_WORLD: DisciplineWorld = {
   hud: 'hub',
   codename: 'ARENA HUB',
   nativeLabel: 'Global Competition',
-  progressLabel: 'WORLD STAGE',
   chamfer: 16,
   gridClass: 'grid-cols-1 md:grid-cols-2',
   accent: '#58d8ff',

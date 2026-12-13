@@ -335,3 +335,20 @@ export function resolveMatchScore(match: CompetitionMatch): { a: string; b: stri
   }
   return null;
 }
+
+/**
+ * The real state of one world, read from the matches the API returned: how
+ * many are on now, otherwise how many lobbies are waiting. A quiet world
+ * says so instead of naming a matchday nobody is playing.
+ */
+export function worldProgressLabel(
+  matches: CompetitionMatch[],
+  id: GameDiscipline | 'hub'
+): string {
+  const inWorld = id === 'hub' ? matches : matches.filter((m) => m.discipline === id);
+  const live = inWorld.filter((m) => m.status === 'LIVE' || m.status === 'FINALS').length;
+  if (live > 0) return live + ' LIVE';
+  const open = inWorld.filter((m) => m.status === 'UPCOMING').length;
+  if (open > 0) return open + ' OPEN';
+  return 'NO LOBBY';
+}
