@@ -68,6 +68,9 @@ export default function App() {
   const reduced = useReducedMotion();
 
   const [searchQuery, setSearchQuery] = useState('');
+  // The command modules' own filter: the header names a field to type into, so
+  // there is one, and the cards show only the modules it matches.
+  const [moduleQuery, setModuleQuery] = useState('');
   const [visionPayload, setVisionPayload] = useState<VisionScenePayload | null>(null);
   const [visionProgress, setVisionProgress] = useState<string | null>(null);
   const [visionError, setVisionError] = useState<string | null>(null);
@@ -138,6 +141,13 @@ export default function App() {
     [searchQuery, visionPayload]
   );
 
+  // The modules the filter matches, by the module's own title and subtitle.
+  const filteredModules = useMemo(() => {
+    const q = moduleQuery.trim().toLowerCase();
+    const cards = buildStep2Suggestions(moduleQuery.trim(), visionPayload !== null);
+    return q ? cards.filter((card) => `${card.title} ${card.subtitle}`.toLowerCase().includes(q)) : cards;
+  }, [moduleQuery, visionPayload]);
+
   const liveMatches = useMemo(
     () => matchesForStatusFilter(deckMatches, 'live'),
     [deckMatches]
@@ -145,14 +155,20 @@ export default function App() {
   const featuredMatch = useMemo(() => findFeaturedMatch(liveMatches), [liveMatches]);
   const liveCount = liveMatches.length;
 
-  const railMatches = useMemo(
-    () =>
-      sortMatches(
-        deckMatches.filter((m) => m.status !== 'COMPLETED'),
-        'status'
-      ).slice(0, 8),
-    [deckMatches]
-  );
+  // Live and upcoming matches come first; finished ones fill the rest of the
+  // row. Dropping every COMPLETED match left an arena whose only match was
+  // finished looking empty although the API had answered with it.
+  const railMatches = useMemo(() => {
+    const running = sortMatches(
+      deckMatches.filter((m) => m.status !== 'COMPLETED'),
+      'status'
+    );
+    const finished = sortMatches(
+      deckMatches.filter((m) => m.status === 'COMPLETED'),
+      'status'
+    );
+    return [...running, ...finished].slice(0, 8);
+  }, [deckMatches]);
 
   const topMajors = useMemo(() => rankHeroMajors(deckMajors).slice(0, 3), [deckMajors]);
 
@@ -560,9 +576,9 @@ export default function App() {
                   </div>
                   {railMatches.length === 0 ? (
                     <div className="panel-flat rounded-[12px] px-3 py-4 text-center">
-                      <p className="text-[11.5px] text-slate-300">Arena feed is empty</p>
+                      <p className="text-[11.5px] text-slate-300">No matches yet</p>
                       <p className="mt-0.5 text-[10.5px] text-slate-500">
-                        Live matches appear here as soon as the API responds.
+                        Matches appear here as soon as one is scheduled.
                       </p>
                       <AaaButton
                         variant="ghost"
@@ -588,7 +604,7 @@ export default function App() {
                     <div className="panel-flat rounded-[12px] px-3 py-4 text-center">
                       <p className="text-[11.5px] text-slate-300">No majors scheduled yet</p>
                       <p className="mt-0.5 text-[10.5px] text-slate-500">
-                        Tournament stages appear here once the API responds.
+                        Tournament stages appear here once a major is announced.
                       </p>
                     </div>
                   ) : null}
@@ -644,13 +660,25 @@ export default function App() {
                     title="Command modules"
                     accent={activeAccentHex}
                     right={
-                      <span className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-slate-500">
-                        Type to filter
+                      <span className="flex items-center gap-2">
+                        <label className="sr-only" htmlFor="arena-module-filter">
+                          Type to filter the command modules
+                        </label>
+                        <input
+                          id="arena-module-filter"
+                          type="search"
+                          value={moduleQuery}
+                          onChange={(event) => setModuleQuery(event.target.value)}
+                          placeholder="Type to filter"
+                          autoComplete="off"
+                          spellCheck={false}
+                          className="w-36 rounded-lg border border-white/10 bg-black/40 px-2 py-1 font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-slate-200 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                        />
                       </span>
                     }
                   />
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {buildStep2Suggestions('', visionPayload !== null).map((card) => (
+                    {filteredModules.map((card) => (
                       <button
                         key={`module-${card.id}`}
                         type="button"
@@ -672,6 +700,11 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+                  {filteredModules.length === 0 ? (
+                    <p className="px-1 text-[11px] leading-relaxed text-slate-400">
+                      No module matches “{moduleQuery.trim()}”. Clear the filter to see them all.
+                    </p>
+                  ) : null}
                 </section>
               </>
             ) : null}
