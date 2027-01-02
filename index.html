@@ -12,6 +12,13 @@
       content="Competitive gaming & esports command hub with 3D holographic environments, client-side game vision analysis, and modular repository bridges."
     />
     <meta name="theme-color" content="#04070e" />
+    <script>
+      // The page never pinches out of shape: the browser's own zoom gesture is
+      // refused, the way an installed app refuses it.
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (name) {
+        document.addEventListener(name, function (event) { event.preventDefault(); }, { passive: false });
+      });
+    </script>
     <meta property="og:title" content="AIGAMERIA" />
     <meta
       property="og:description"
